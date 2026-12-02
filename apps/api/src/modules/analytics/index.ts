@@ -5,6 +5,7 @@ import {
   getDepartmentAnalytics,
   getInstitutionAnalytics,
   getSectionAnalytics,
+  getSectionStudents,
 } from "./analytics.controller.js";
 
 const apiLimiter = rateLimit({
@@ -51,6 +52,17 @@ router.get(
   "/analytics/section/:id",
   requireRole("instructor", "hod", "dean", "admin"),
   getSectionAnalytics
+);
+
+/**
+ * GET /sections/:id/students
+ * Return per-student roster with latest risk band and factors for Instructor view.
+ * RBAC: instructor, hod, dean, admin
+ */
+router.get(
+  "/sections/:id/students",
+  requireRole("instructor", "hod", "dean", "admin"),
+  getSectionStudents
 );
 
 /**

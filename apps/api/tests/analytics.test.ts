@@ -117,6 +117,76 @@ describe("M7: Section Analytics — RBAC Tests", () => {
   });
 });
 
+describe("M7: Section Students Roster — RBAC & Validation Tests", () => {
+  it("GET /sections/:id/students should return 403 for student role", async () => {
+    const app = createTestApp();
+    const { port, close } = await startServer(app);
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/sections/K1P2BR/students`, {
+        headers: {
+          "x-user-id": "student-001",
+          "x-user-role": "student",
+        },
+      });
+      assert.equal(res.status, 403, "Student should not access section student roster");
+    } finally {
+      close();
+    }
+  });
+
+  it("GET /sections/:id/students should return 403 for mentor role", async () => {
+    const app = createTestApp();
+    const { port, close } = await startServer(app);
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/sections/K1P2BR/students`, {
+        headers: {
+          "x-user-id": "mentor-001",
+          "x-user-role": "mentor",
+        },
+      });
+      assert.equal(res.status, 403, "Mentor should not access section student roster");
+    } finally {
+      close();
+    }
+  });
+
+  it("GET /sections/:id/students should return 200 and empty roster for instructor when DB is disconnected", async () => {
+    const app = createTestApp();
+    const { port, close } = await startServer(app);
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/sections/K1P2BR/students`, {
+        headers: {
+          "x-user-id": "instructor-001",
+          "x-user-role": "instructor",
+        },
+      });
+      assert.equal(res.status, 200, "Instructor should be allowed to access section student roster");
+      const body = await res.json();
+      assert.equal(body.sectionId, "K1P2BR");
+      assert.equal(body.totalStudents, 0);
+      assert.deepEqual(body.students, []);
+    } finally {
+      close();
+    }
+  });
+
+  it("GET /sections/:id/students should return 400 for invalid section ID", async () => {
+    const app = createTestApp();
+    const { port, close } = await startServer(app);
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1/sections/K1P2BR$bad/students`, {
+        headers: {
+          "x-user-id": "instructor-001",
+          "x-user-role": "instructor",
+        },
+      });
+      assert.equal(res.status, 400, "Invalid section ID should return 400");
+    } finally {
+      close();
+    }
+  });
+});
+
 describe("M7: Department Analytics — RBAC Tests", () => {
   it("GET /analytics/department/:id should return 403 for student role", async () => {
     const app = createTestApp();
