@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import {
@@ -6,6 +7,7 @@ import {
   AssignmentSubmission,
   AttendanceRecord,
   AuditEntry,
+  Intervention,
   LmsActivity,
   MentorAssignment,
   RiskModelVersion,
@@ -19,40 +21,37 @@ import {
   AssignmentSubmissionModel,
   AttendanceRecordModel,
   AuditEntryModel,
+  InterventionModel,
   LmsActivityModel,
   MentorAssignmentModel,
+  QuarantineModel,
   RiskModelVersionModel,
   RiskSnapshotModel,
-  StudentModel,
-  UserModel,
-  TeachingAssignmentModel,
   SectionModel,
+  StudentModel,
+  TeachingAssignmentModel,
+  UserModel,
 } from "../../db/schemas.js";
-import { computeRiskSnapshot, DEFAULT_MODEL_VERSION } from "@academic-risk-radar/scoring-engine";
+import {
+  computeRiskSnapshot,
+  DEFAULT_MODEL_VERSION,
+  StudentScoringMetrics,
+} from "@academic-risk-radar/scoring-engine";
 
 /**
- * Deterministic Database Demo Seeding Script
- *
- * Scope: Demonstration Ready (5 Numeric Students, 2 Instructors, Subject Attendance Averaging)
+ * Deterministic Database Demo Seeding Script — Term 26271
  *
  * Seeds:
- * 1. 2 Instructors:
- *    - instructor1@radar.edu (and instructor@radar.edu alias) -> Prof. Rajesh Iyer (CS101)
- *    - instructor2@radar.edu -> Dr. Meera Nambiar (CS102)
- * 2. 1 Mentor:
- *    - mentor@radar.edu -> Dr. Sunita Rao (MTR-001)
- * 3. 1 HoD, 1 Dean, 1 Admin:
- *    - hod@radar.edu, dean@radar.edu, admin@radar.edu
- * 4. 5 Students with 8-digit numeric IDs (12409921 to 12409925):
- *    - 12409921: Aarav Patel
- *    - 12409922: Rahul Sharma (Primary high-risk student, logs in via student@radar.edu or 12409922@radar.edu)
- *    - 12409923: Priya Sen
- *    - 12409924: Vikram Kumar
- *    - 12409925: Ananya Verma
- * 5. Subject Attendance percentages for CS101 and CS102 for all 5 students:
- *    - Overall student attendance is calculated as the average of both instructors' subject percentages.
- * 6. Historical Assessment Marks preserved for all students across CS101 and CS102.
- * 7. Real-time Risk Snapshots and Alerts.
+ * - Term 26271 (Active)
+ * - 2 Sections: K1P2AQ, K1P2BR (30 students each = 60 students total)
+ * - 4 Subjects per section: CSE310, INT331, PEA305, MTH302
+ * - 6 Faculty (5-digit UIDs):
+ *     21034..21037 (4 instructor-cum-mentors)
+ *     21090 (HoD), 21099 (Dean)
+ *   + ADM-001 (admin@radar.edu)
+ * - 60 Students (12409901..12409960), CGPA strictly in [6.50, 9.00]
+ * - 4 Quizzes per subject per student (60 * 4 * 4 = 960 assessment records)
+ * - 4 Weeks of attendance, assignments, LMS activity, and multi-week RiskSnapshots
  */
 
 export interface SeedDemoSummary {
@@ -69,6 +68,109 @@ export interface SeedDemoSummary {
   modelVersionsCount: number;
 }
 
+const TERM_ID = 26271;
+const SECTIONS = ["K1P2AQ", "K1P2BR"] as const;
+const SUBJECTS = ["CSE310", "INT331", "PEA305", "MTH302"] as const;
+
+const FIRST_NAMES = [
+  "Aarav", "Ananya", "Rohan", "Priya", "Vikram", "Isha", "Kabir", "Neha",
+  "Aditya", "Riya", "Dev", "Sanya", "Arjun", "Diya", "Karan", "Meera",
+  "Siddharth", "Pooja", "Nikhil", "Kavya", "Rahul", "Sneha", "Yash", "Tanvi",
+  "Pranav", "Shreya", "Manav", "Aditi", "Harsh", "Nandini",
+];
+
+const LAST_NAMES = [
+  "Sharma", "Verma", "Gupta", "Patel", "Singh", "Kumar", "Rao", "Joshi",
+  "Mehta", "Nair", "Das", "Chopra", "Bhat", "Kulkarni", "Reddy", "Malhotra",
+  "Iyer", "Sen", "Deshmukh", "Kapoor",
+];
+
+type RiskProfileTier = "low" | "moderate" | "high" | "critical";
+
+function createPrng(seedVal: number) {
+  let s = seedVal;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+function tierForStudentIndex(index: number): RiskProfileTier {
+  // Deterministic distribution across 60 students:
+  // 30 low (50%), 15 moderate (25%), 10 high (16.7%), 5 critical (8.3%)
+  const mod = index % 12;
+  if (mod === 1) return "critical";
+  if (mod === 3 || mod === 8) return "high";
+  if (mod === 5 || mod === 9 || mod === 11) return "moderate";
+  return "low";
+}
+
+function baseMetricsForTier(
+  tier: RiskProfileTier,
+  weekOffset: number,
+  rand: () => number
+): StudentScoringMetrics {
+  // weekOffset: 0 = 3 weeks ago, 3 = current week
+  const jitter = () => (rand() - 0.5) * 0.04;
+  const deterioration = weekOffset * 0.04;
+
+  switch (tier) {
+    case "critical":
+      return {
+        attendanceRate: Math.max(0.35, 0.56 - deterioration + jitter()),
+        assessmentAvg: Math.max(0.25, 0.42 - deterioration + jitter()),
+        missingAssignmentsRatio: Math.min(0.85, 0.45 + weekOffset * 0.08),
+        lmsEngagementRatio: Math.max(0.15, 0.35 - deterioration * 0.5),
+        trendDeteriorationSignal: Math.min(1.0, 0.65 + weekOffset * 0.1),
+      };
+    case "high":
+      return {
+        attendanceRate: Math.max(0.52, 0.68 - deterioration * 0.8 + jitter()),
+        assessmentAvg: Math.max(0.42, 0.56 - deterioration * 0.7 + jitter()),
+        missingAssignmentsRatio: Math.min(0.6, 0.28 + weekOffset * 0.06),
+        lmsEngagementRatio: Math.max(0.3, 0.52 - deterioration * 0.5),
+        trendDeteriorationSignal: Math.min(0.85, 0.45 + weekOffset * 0.08),
+      };
+    case "moderate":
+      return {
+        attendanceRate: Math.min(0.84, Math.max(0.71, 0.77 + jitter())),
+        assessmentAvg: Math.min(0.76, Math.max(0.61, 0.68 + jitter())),
+        missingAssignmentsRatio: 0.15,
+        lmsEngagementRatio: 0.68,
+        trendDeteriorationSignal: 0.2,
+      };
+    case "low":
+    default:
+      return {
+        attendanceRate: Math.min(0.98, Math.max(0.86, 0.91 + jitter())),
+        assessmentAvg: Math.min(0.95, Math.max(0.78, 0.85 + jitter())),
+        missingAssignmentsRatio: 0.0,
+        lmsEngagementRatio: 0.9,
+        trendDeteriorationSignal: 0.0,
+      };
+  }
+}
+
+function cgpaForTier(tier: RiskProfileTier, rand: () => number): number {
+  let raw: number;
+  switch (tier) {
+    case "critical":
+      raw = 6.52 + rand() * 0.35; // 6.52 - 6.87
+      break;
+    case "high":
+      raw = 6.85 + rand() * 0.5; // 6.85 - 7.35
+      break;
+    case "moderate":
+      raw = 7.35 + rand() * 0.65; // 7.35 - 8.00
+      break;
+    case "low":
+    default:
+      raw = 8.05 + rand() * 0.92; // 8.05 - 8.97
+      break;
+  }
+  return Number(Math.min(9.0, Math.max(6.5, raw)).toFixed(2));
+}
+
 export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDemoSummary> {
   const mongoUri =
     customMongoUri ||
@@ -81,649 +183,310 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
     await mongoose.connect(mongoUri);
   }
 
-  // 1. Generate standard bcrypt hash for demo password: Password123!
-  const salt = bcrypt.genSaltSync(10);
-  const passwordHash = bcrypt.hashSync("Password123!", salt);
+  const rand = createPrng(26271);
+  const passwordHash = bcrypt.hashSync("Password123!", bcrypt.genSaltSync(10));
 
-  // 2. Define Institutional Accounts
-  const demoUsers: User[] = [
-    // Instructor 1 (CS101)
+  // 1. Institutional Faculty + Admin Accounts
+  const staffUsers: User[] = [
     {
-      _id: "INS-001",
+      _id: "21034",
       name: "Prof. Rajesh Iyer",
-      email: "instructor1@radar.edu",
+      email: "rajesh.21034@radar.edu",
       role: "instructor",
       passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "INS-001",
-      hodUid: "HOD-001",
-      deanUid: "DEAN-001",
+      departmentId: "K1P2",
+      sectionIds: ["K1P2AQ", "K1P2BR"],
+      identityId: "21034",
+      hodUid: "21090",
+      deanUid: "21099",
     },
-    // Instructor 1 Alias for convenience
     {
-      _id: "INS-001-ALIAS",
-      name: "Prof. Rajesh Iyer",
-      email: "instructor@radar.edu",
-      role: "instructor",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "INS-001",
-      hodUid: "HOD-001",
-      deanUid: "DEAN-001",
-    },
-    // Instructor 2 (CS102)
-    {
-      _id: "INS-002",
+      _id: "21035",
       name: "Dr. Meera Nambiar",
-      email: "instructor2@radar.edu",
+      email: "meera.21035@radar.edu",
       role: "instructor",
       passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "INS-002",
-      hodUid: "HOD-001",
-      deanUid: "DEAN-001",
+      departmentId: "K1P2",
+      sectionIds: ["K1P2AQ", "K1P2BR"],
+      identityId: "21035",
+      hodUid: "21090",
+      deanUid: "21099",
     },
-    // Mentor
     {
-      _id: "MTR-001",
-      name: "Dr. Sunita Rao",
-      email: "mentor@radar.edu",
-      role: "mentor",
+      _id: "21036",
+      name: "Prof. Vikram Kulkarni",
+      email: "vikram.21036@radar.edu",
+      role: "instructor",
       passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "MTR-001",
-      hodUid: "HOD-001",
-      deanUid: "DEAN-001",
+      departmentId: "K1P2",
+      sectionIds: ["K1P2AQ", "K1P2BR"],
+      identityId: "21036",
+      hodUid: "21090",
+      deanUid: "21099",
     },
-    // HoD (Dr. Amit Verma - also teaches SEC-CSE-101 and mentors 12409923)
     {
-      _id: "HOD-001",
-      name: "Dr. Amit Verma",
-      email: "hod@radar.edu",
+      _id: "21037",
+      name: "Dr. Ananya Deshmukh",
+      email: "ananya.21037@radar.edu",
+      role: "instructor",
+      passwordHash,
+      departmentId: "K1P2",
+      sectionIds: ["K1P2AQ", "K1P2BR"],
+      identityId: "21037",
+      hodUid: "21090",
+      deanUid: "21099",
+    },
+    {
+      _id: "21090",
+      name: "Dr. Sunita Rao",
+      email: "hod.21090@radar.edu",
       role: "hod",
       passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "HOD-001",
-      deanUid: "DEAN-001",
+      departmentId: "K1P2",
+      sectionIds: ["K1P2AQ", "K1P2BR"],
+      identityId: "21090",
+      deanUid: "21099",
     },
-    // Dean
     {
-      _id: "DEAN-001",
-      name: "Dr. Kavita Narang",
-      email: "dean@radar.edu",
+      _id: "21099",
+      name: "Prof. Arvind Verma",
+      email: "dean.21099@radar.edu",
       role: "dean",
       passwordHash,
-      identityId: "DEAN-001",
+      departmentId: "K1P2",
+      sectionIds: [],
+      identityId: "21099",
     },
-    // Admin
     {
       _id: "ADM-001",
       name: "System Administrator",
       email: "admin@radar.edu",
       role: "admin",
       passwordHash,
+      departmentId: "ADMIN",
+      sectionIds: [],
       identityId: "ADM-001",
     },
-    // 5 Student Accounts
-    {
-      _id: "12409921",
-      name: "Aarav Patel",
-      email: "12409921@radar.edu",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12409921",
-    },
-    {
-      _id: "12409922",
-      name: "Rahul Sharma",
-      email: "12409922@radar.edu",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12409922",
-    },
-    {
-      _id: "12409922-ALIAS",
-      name: "Rahul Sharma",
-      email: "student@radar.edu",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12409922",
-    },
-    {
-      _id: "12409923",
-      name: "Priya Sen",
-      email: "12409923@radar.edu",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12409923",
-    },
-    {
-      _id: "12409924",
-      name: "Vikram Kumar",
-      email: "12409924@radar.edu",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12409924",
-    },
-    {
-      _id: "12409925",
-      name: "Ananya Verma",
-      email: "12409925@radar.edu",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12409925",
-    },
-    {
-      _id: "12410595",
-      name: "Piyush Singh",
-      email: "piyushsingh6963@gmail.com",
-      role: "student",
-      passwordHash,
-      departmentId: "DEP-CSE",
-      sectionIds: ["SEC-CSE-101"],
-      identityId: "12410595",
-    },
   ];
 
-  // 3. Define Students in Section SEC-CSE-101
-  const demoStudents: Student[] = [
-    {
-      _id: "12409921",
-      name: "Aarav Patel",
-      enrolmentId: "12409921",
-      sectionIds: ["SEC-CSE-101"],
-      programme: "B.Tech Computer Science & Engineering",
-      cgpa: 8.85,
-    },
-    {
-      _id: "12409922",
-      name: "Rahul Sharma",
-      enrolmentId: "12409922",
-      sectionIds: ["SEC-CSE-101"],
-      programme: "B.Tech Computer Science & Engineering",
-      cgpa: 7.40,
-    },
-    {
-      _id: "12409923",
-      name: "Priya Sen",
-      enrolmentId: "12409923",
-      sectionIds: ["SEC-CSE-101"],
-      programme: "B.Tech Computer Science & Engineering",
-      cgpa: 8.20,
-    },
-    {
-      _id: "12409924",
-      name: "Vikram Kumar",
-      enrolmentId: "12409924",
-      sectionIds: ["SEC-CSE-101"],
-      programme: "B.Tech Computer Science & Engineering",
-      cgpa: 9.15,
-    },
-    {
-      _id: "12409925",
-      name: "Ananya Verma",
-      enrolmentId: "12409925",
-      sectionIds: ["SEC-CSE-101"],
-      programme: "B.Tech Computer Science & Engineering",
-      cgpa: 7.90,
-    },
-    {
-      _id: "12410595",
-      name: "Piyush Singh",
-      enrolmentId: "12410595",
-      sectionIds: ["SEC-CSE-101"],
-      programme: "B.Tech Computer Science & Engineering",
-      cgpa: 8.10,
-    },
-  ];
-
-  // 4. Mentor Assignments (Assigned to MTR-001 and dual-role faculty INS-001)
-  const demoMentorAssignments: MentorAssignment[] = [
-    ...demoStudents.map((s) => ({
-      studentId: s._id,
-      mentorId: "MTR-001",
-      assignedFrom: "2026-08-01T00:00:00.000Z",
-      assignedTo: null,
-    })),
-    {
-      studentId: "12409922",
-      mentorId: "INS-001",
-      assignedFrom: "2026-08-01T00:00:00.000Z",
-      assignedTo: null,
-    },
-    {
-      studentId: "12409923",
-      mentorId: "HOD-001",
-      assignedFrom: "2026-08-01T00:00:00.000Z",
-      assignedTo: null,
-    },
-  ];
-
-  // 5. Subject Attendance Records
-  // Overall attendance is the average across both instructors (CS101 + CS102)
-  // For 12409922: CS101 = 60%, CS102 = 70% -> Average = 65% (High Risk)
-  // For cohort: CS101 and CS102 are 85% to 95% -> Average >= 87% (Healthy)
-  const attendanceRecords: AttendanceRecord[] = [
-    // 12409922 (Rahul Sharma)
-    {
-      studentId: "12409922",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS101",
-      date: "2026-10-20T09:00:00.000Z",
-      percentage: 60,
-      status: "absent",
-      sourceRef: "INS-001-UPLOAD",
-    },
-    {
-      studentId: "12409922",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS102",
-      date: "2026-10-20T11:00:00.000Z",
-      percentage: 70,
-      status: "absent",
-      sourceRef: "INS-002-UPLOAD",
-    },
-    // 12409921
-    {
-      studentId: "12409921",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS101",
-      date: "2026-10-20T09:00:00.000Z",
-      percentage: 90,
-      status: "present",
-      sourceRef: "INS-001-UPLOAD",
-    },
-    {
-      studentId: "12409921",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS102",
-      date: "2026-10-20T11:00:00.000Z",
-      percentage: 92,
-      status: "present",
-      sourceRef: "INS-002-UPLOAD",
-    },
-    // 12409923
-    {
-      studentId: "12409923",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS101",
-      date: "2026-10-20T09:00:00.000Z",
-      percentage: 85,
-      status: "present",
-      sourceRef: "INS-001-UPLOAD",
-    },
-    {
-      studentId: "12409923",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS102",
-      date: "2026-10-20T11:00:00.000Z",
-      percentage: 88,
-      status: "present",
-      sourceRef: "INS-002-UPLOAD",
-    },
-    // 12409924
-    {
-      studentId: "12409924",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS101",
-      date: "2026-10-20T09:00:00.000Z",
-      percentage: 94,
-      status: "present",
-      sourceRef: "INS-001-UPLOAD",
-    },
-    {
-      studentId: "12409924",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS102",
-      date: "2026-10-20T11:00:00.000Z",
-      percentage: 96,
-      status: "present",
-      sourceRef: "INS-002-UPLOAD",
-    },
-    // 12409925
-    {
-      studentId: "12409925",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS101",
-      date: "2026-10-20T09:00:00.000Z",
-      percentage: 82,
-      status: "present",
-      sourceRef: "INS-001-UPLOAD",
-    },
-    {
-      studentId: "12409925",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS102",
-      date: "2026-10-20T11:00:00.000Z",
-      percentage: 86,
-      status: "present",
-      sourceRef: "INS-002-UPLOAD",
-    },
-    // 12410595 (Piyush Singh)
-    {
-      studentId: "12410595",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS101",
-      date: "2026-10-20T09:00:00.000Z",
-      percentage: 88,
-      status: "present",
-      sourceRef: "INS-001-UPLOAD",
-    },
-    {
-      studentId: "12410595",
-      sectionId: "SEC-CSE-101",
-      courseId: "CS102",
-      date: "2026-10-20T11:00:00.000Z",
-      percentage: 90,
-      status: "present",
-      sourceRef: "INS-002-UPLOAD",
-    },
-  ];
-
-  // 6. Historical Assessment Records (Stored and preserved across courses)
-  const assessmentRecords: AssessmentRecord[] = [
-    // 12409922 (Rahul Sharma): 4 assessments across both subjects (Average = ~53.5%)
-    {
-      studentId: "12409922",
-      courseId: "CS101",
-      type: "Quiz 1",
-      score: 12,
-      maxScore: 20, // 60%
-      date: "2026-09-12T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS101",
-      type: "Midterm Exam",
-      score: 50,
-      maxScore: 100, // 50%
-      date: "2026-09-28T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS102",
-      type: "Lab Assessment 1",
-      score: 24,
-      maxScore: 50, // 48%
-      date: "2026-10-05T14:00:00.000Z",
-      sourceRef: "INS-002-ASSESS",
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS102",
-      type: "Theory Test",
-      score: 14,
-      maxScore: 25, // 56%
-      date: "2026-10-15T11:00:00.000Z",
-      sourceRef: "INS-002-ASSESS",
-    },
-
-    // Cohort Student Assessments (STU 12409921, 12409923, 12409924, 12409925)
-    {
-      studentId: "12409921",
-      courseId: "CS101",
-      type: "Midterm Exam",
-      score: 88,
-      maxScore: 100,
-      date: "2026-09-28T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-    {
-      studentId: "12409921",
-      courseId: "CS102",
-      type: "Lab Assessment 1",
-      score: 46,
-      maxScore: 50,
-      date: "2026-10-05T14:00:00.000Z",
-      sourceRef: "INS-002-ASSESS",
-    },
-    {
-      studentId: "12409923",
-      courseId: "CS101",
-      type: "Midterm Exam",
-      score: 82,
-      maxScore: 100,
-      date: "2026-09-28T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-    {
-      studentId: "12409924",
-      courseId: "CS101",
-      type: "Midterm Exam",
-      score: 95,
-      maxScore: 100,
-      date: "2026-09-28T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-    {
-      studentId: "12409925",
-      courseId: "CS101",
-      type: "Midterm Exam",
-      score: 84,
-      maxScore: 100,
-      date: "2026-09-28T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-    {
-      studentId: "12410595",
-      courseId: "CS101",
-      type: "Midterm Exam",
-      score: 86,
-      maxScore: 100,
-      date: "2026-09-28T10:00:00.000Z",
-      sourceRef: "INS-001-ASSESS",
-    },
-  ];
-
-  // 7. Assignment Submissions
-  const assignmentSubmissions: AssignmentSubmission[] = [
-    {
-      studentId: "12409922",
-      courseId: "CS101",
-      assignmentId: "ASG-001",
-      submittedAt: "2026-09-10T18:00:00.000Z",
-      status: "submitted",
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS101",
-      assignmentId: "ASG-002",
-      submittedAt: "2026-09-24T22:00:00.000Z",
-      status: "late",
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS102",
-      assignmentId: "ASG-003",
-      submittedAt: null,
-      status: "missing",
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS102",
-      assignmentId: "ASG-004",
-      submittedAt: null,
-      status: "missing",
-    },
-    // Cohort submissions
-    ...["12409921", "12409923", "12409924", "12409925", "12410595"].map((sid) => ({
-      studentId: sid,
-      courseId: "CS101",
-      assignmentId: "ASG-001",
-      submittedAt: "2026-09-10T15:00:00.000Z",
-      status: "submitted" as const,
-    })),
-  ];
-
-  // 8. LMS Activity Records
-  const lmsActivities: LmsActivity[] = [
-    {
-      studentId: "12409922",
-      courseId: "CS101",
-      date: "2026-09-05T10:00:00.000Z",
-      activityType: "video_lecture_watch",
-      durationSec: 3200,
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS102",
-      date: "2026-09-20T11:00:00.000Z",
-      activityType: "video_lecture_watch",
-      durationSec: 1800,
-    },
-    {
-      studentId: "12409922",
-      courseId: "CS101",
-      date: "2026-10-05T14:00:00.000Z",
-      activityType: "forum_post",
-      durationSec: 420,
-    },
-    // Cohort LMS engagement
-    ...["12409921", "12409923", "12409924", "12409925", "12410595"].map((sid) => ({
-      studentId: sid,
-      courseId: "CS101",
-      date: "2026-10-05T14:00:00.000Z",
-      activityType: "assignment_work",
-      durationSec: 8400,
-    })),
-  ];
-
-  // 9. Active Risk Model Version
-  const demoModelVersion: RiskModelVersion = {
-    version: "v1.0.0",
-    effectiveFrom: "2026-08-01T00:00:00.000Z",
-    weights: {
-      attendance_deficit: 0.30,
-      assessment_deficit: 0.25,
-      missing_assignments: 0.20,
-      lms_engagement_deficit: 0.10,
-      trend_deterioration: 0.15,
-    },
-    thresholds: {
-      low: 0.0,
-      moderate: 0.25,
-      high: 0.50,
-      critical: 0.75,
-    },
-    createdBy: "ADM-001",
-    previousVersion: null,
-  };
-
-  // 10. Calculate Deterministic Risk Snapshots for all 5 students
-  const computedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  // 2. Build 60 Students across K1P2AQ (30) and K1P2BR (30)
+  const studentUsers: User[] = [];
+  const demoStudents: Student[] = [];
+  const demoMentorAssignments: MentorAssignment[] = [];
+  const attendanceRecords: AttendanceRecord[] = [];
+  const assessmentRecords: AssessmentRecord[] = [];
+  const assignmentSubmissions: AssignmentSubmission[] = [];
+  const lmsActivities: LmsActivity[] = [];
   const demoRiskSnapshots: RiskSnapshot[] = [];
+  const demoAlerts: Alert[] = [];
+  const demoInterventions: Intervention[] = [];
 
-  // 12409922: High Risk
-  demoRiskSnapshots.push(
-    computeRiskSnapshot(
-      "12409922",
-      {
-        attendanceRate: 0.65, // (60 + 70) / 2
-        assessmentAvg: 0.535,
-        missingAssignmentsRatio: 0.50,
-        lmsEngagementRatio: 0.50,
-        trendDeteriorationSignal: 0.20,
-      },
-      demoModelVersion,
-      computedAt
-    )
-  );
+  const demoModelVersion: RiskModelVersion = { ...DEFAULT_MODEL_VERSION };
+  const nowDate = new Date();
+  const nowIso = nowDate.toISOString();
 
-  // Cohort Students: Low Risk
-  for (const s of demoStudents) {
-    if (s._id === "12409922") continue;
-    demoRiskSnapshots.push(
-      computeRiskSnapshot(
-        s._id,
-        {
-          attendanceRate: 0.90,
-          assessmentAvg: 0.88,
-          missingAssignmentsRatio: 0.0,
-          lmsEngagementRatio: 1.0,
-          trendDeteriorationSignal: 0.02,
-        },
-        demoModelVersion,
-        computedAt
-      )
-    );
+  for (let i = 0; i < 60; i++) {
+    const studentId = String(12409901 + i);
+    const sectionId = i < 30 ? SECTIONS[0] : SECTIONS[1];
+    const mentorUid =
+      i < 15 ? "21034" : i < 30 ? "21035" : i < 45 ? "21036" : "21037";
+
+    const firstName = FIRST_NAMES[i % FIRST_NAMES.length];
+    const lastName = LAST_NAMES[(i * 3 + Math.floor(i / 10)) % LAST_NAMES.length];
+    const fullName = `${firstName} ${lastName}`;
+    const email = `${studentId}@radar.edu`;
+    const tier = tierForStudentIndex(i);
+    const cgpa = cgpaForTier(tier, rand);
+
+    studentUsers.push({
+      _id: studentId,
+      name: fullName,
+      email,
+      role: "student",
+      passwordHash,
+      departmentId: "K1P2",
+      sectionIds: [sectionId],
+      identityId: studentId,
+    });
+
+    demoStudents.push({
+      _id: studentId,
+      name: fullName,
+      enrolmentId: studentId,
+      sectionIds: [sectionId],
+      programme: "B.Tech Computer Science",
+      cgpa,
+    });
+
+    demoMentorAssignments.push({
+      studentId,
+      mentorId: mentorUid,
+      assignedFrom: "2026-08-01T00:00:00.000Z",
+      assignedTo: null,
+    });
+
+    // Generate 4 weeks of snapshots + academic records across all 4 subjects
+    let latestSnapshot: RiskSnapshot | null = null;
+
+    for (let week = 0; week < 4; week++) {
+      const weekDate = new Date(nowDate);
+      weekDate.setDate(nowDate.getDate() - (3 - week) * 7);
+      const weekIso = weekDate.toISOString();
+
+      const metrics = baseMetricsForTier(tier, week, rand);
+
+      for (let sIdx = 0; sIdx < SUBJECTS.length; sIdx++) {
+        const courseId = SUBJECTS[sIdx];
+        const quizNumber = week + 1;
+        const subjectDate = new Date(weekDate.getTime() + sIdx * 60 * 60 * 1000).toISOString();
+
+        // Attendance record for this week & subject
+        const pct = Math.round(
+          Math.min(100, Math.max(30, metrics.attendanceRate * 100 + (rand() - 0.5) * 8))
+        );
+        attendanceRecords.push({
+          studentId,
+          sectionId,
+          courseId,
+          date: subjectDate,
+          percentage: pct,
+          status: pct >= 75 ? "present" : "absent",
+          sourceRef: "term-26271-seed",
+        });
+
+        // Quiz assessment (Quiz 1..4 for every subject in both sections)
+        const maxScore = 20;
+        const quizRatio = Math.min(1.0, Math.max(0.2, metrics.assessmentAvg + (rand() - 0.5) * 0.1));
+        const score = Math.round(quizRatio * maxScore);
+        assessmentRecords.push({
+          studentId,
+          courseId,
+          type: `Quiz ${quizNumber}`,
+          score,
+          maxScore,
+          date: subjectDate,
+          sourceRef: "term-26271-seed",
+        });
+
+        // Assignment submission per subject/week
+        const isMissing = rand() < metrics.missingAssignmentsRatio;
+        assignmentSubmissions.push({
+          studentId,
+          courseId,
+          assignmentId: `${courseId}-ASG-${quizNumber}`,
+          submittedAt: isMissing ? null : subjectDate,
+          status: isMissing ? "missing" : rand() < 0.15 ? "late" : "submitted",
+        });
+
+        // LMS activity per subject/week
+        lmsActivities.push({
+          studentId,
+          courseId,
+          date: subjectDate,
+          activityType: "video_lecture_watch",
+          durationSec: Math.round(3600 * metrics.lmsEngagementRatio),
+        });
+      }
+
+      const snap = computeRiskSnapshot(studentId, metrics, demoModelVersion, weekIso);
+      demoRiskSnapshots.push(snap);
+      latestSnapshot = snap;
+    }
+
+    // Create alerts for high & critical students on their latest snapshot
+    if (latestSnapshot && (latestSnapshot.band === "high" || latestSnapshot.band === "critical")) {
+      const alertId = `ALT-${studentId}-OPEN`;
+      const isEscalated = latestSnapshot.band === "critical" && i % 2 === 1;
+      const slaDeadline = new Date(
+        nowDate.getTime() + (isEscalated ? -6 : 42) * 60 * 60 * 1000
+      ).toISOString();
+
+      demoAlerts.push({
+        _id: alertId,
+        studentId,
+        mentorId: mentorUid,
+        riskSnapshotId: latestSnapshot._id,
+        status: isEscalated ? "escalated" : "open",
+        createdAt: nowIso,
+        acknowledgedAt: null,
+        escalatedAt: isEscalated ? nowIso : null,
+        slaDeadline,
+      });
+
+      if (i % 6 === 1) {
+        demoInterventions.push({
+          _id: `INT-${studentId}-01`,
+          alertId,
+          mentorId: mentorUid,
+          action: "1-on-1 academic counseling session",
+          notes: "Reviewed quiz trends and attendance plan for Term 26271.",
+          createdAt: nowIso,
+          followUpDate: new Date(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          outcome: "stable",
+          outcomeRecordedAt: nowIso,
+        });
+      }
+    }
   }
 
-  // 11. Open Alert for 12409922 assigned to Mentor MTR-001 with 48h SLA
-  const alertCreatedAt = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-  const alertSlaDeadline = new Date(Date.now() + 47.5 * 60 * 60 * 1000).toISOString();
+  const allUsers = [...staffUsers, ...studentUsers];
 
-  const demoAlerts: Alert[] = [
-    {
-      _id: "ALT-12409922-OPEN",
-      studentId: "12409922",
-      mentorId: "MTR-001",
-      riskSnapshotId: demoRiskSnapshots[0]._id,
-      status: "open",
-      createdAt: alertCreatedAt,
-      acknowledgedAt: null,
-      escalatedAt: null,
-      slaDeadline: alertSlaDeadline,
-    },
-    {
-      _id: "ALT-12409922-INS-OPEN",
-      studentId: "12409922",
-      mentorId: "INS-001",
-      riskSnapshotId: demoRiskSnapshots[0]._id,
-      status: "open",
-      createdAt: alertCreatedAt,
-      acknowledgedAt: null,
-      escalatedAt: null,
-      slaDeadline: alertSlaDeadline,
-    },
-    {
-      _id: "ALT-12409923-HOD-OPEN",
-      studentId: "12409923",
-      mentorId: "HOD-001",
-      riskSnapshotId: demoRiskSnapshots[2]._id,
-      status: "open",
-      createdAt: alertCreatedAt,
-      acknowledgedAt: null,
-      escalatedAt: null,
-      slaDeadline: alertSlaDeadline,
-    },
-  ];
-
-  // 12. Idempotent Data Persistence
+  // 3. Wipe all previous data cleanly so ONLY Term 26271 data is visible
   await Promise.all([
-    UserModel.deleteMany({ email: { $in: demoUsers.map((u) => u.email) } }),
-    StudentModel.deleteMany({ _id: { $in: demoStudents.map((s) => s._id) } }),
-    MentorAssignmentModel.deleteMany({ studentId: { $in: demoStudents.map((s) => s._id) } }),
-    AttendanceRecordModel.deleteMany({ studentId: { $in: demoStudents.map((s) => s._id) } }),
-    AssessmentRecordModel.deleteMany({ studentId: { $in: demoStudents.map((s) => s._id) } }),
-    AssignmentSubmissionModel.deleteMany({ studentId: { $in: demoStudents.map((s) => s._id) } }),
-    LmsActivityModel.deleteMany({ studentId: { $in: demoStudents.map((s) => s._id) } }),
-    RiskSnapshotModel.deleteMany({ studentId: { $in: demoStudents.map((s) => s._id) } }),
-    AlertModel.deleteMany({ _id: { $in: demoAlerts.map((a) => a._id) } }),
-    RiskModelVersionModel.deleteMany({ version: demoModelVersion.version }),
-    TeachingAssignmentModel.deleteMany({ sectionId: "SEC-CSE-101" }),
-    SectionModel.deleteMany({ _id: "SEC-CSE-101" }),
+    UserModel.deleteMany({}),
+    StudentModel.deleteMany({}),
+    SectionModel.deleteMany({}),
+    MentorAssignmentModel.deleteMany({}),
+    TeachingAssignmentModel.deleteMany({}),
+    AttendanceRecordModel.deleteMany({}),
+    AssessmentRecordModel.deleteMany({}),
+    AssignmentSubmissionModel.deleteMany({}),
+    LmsActivityModel.deleteMany({}),
+    RiskSnapshotModel.deleteMany({}),
+    AlertModel.deleteMany({}),
+    InterventionModel.deleteMany({}),
+    RiskModelVersionModel.deleteMany({}),
+    QuarantineModel.deleteMany({}),
+    mongoose.connection.collection("terms").deleteMany({}),
   ]);
 
-  await UserModel.insertMany(demoUsers);
+  // 4. Insert Term 26271 & Sections
+  const termsCollection = mongoose.connection.collection<{
+    _id: string;
+    termId: number;
+    label: string;
+    status: string;
+    createdAt: string;
+    createdBy: string;
+  }>("terms");
+  await termsCollection.deleteMany({});
+  await termsCollection.insertOne({
+    _id: crypto.randomUUID(),
+    termId: TERM_ID,
+    label: `Term ${TERM_ID}`,
+    status: "active",
+    createdAt: nowIso,
+    createdBy: "ADM-001",
+  });
+
+  await SectionModel.insertMany([
+    { _id: "K1P2AQ", termId: TERM_ID, subjectCodes: [...SUBJECTS] },
+    { _id: "K1P2BR", termId: TERM_ID, subjectCodes: [...SUBJECTS] },
+  ]);
+
+  await TeachingAssignmentModel.insertMany([
+    { instructorId: "21034", sectionId: "K1P2AQ", subjectCode: "CSE310", termId: TERM_ID },
+    { instructorId: "21034", sectionId: "K1P2BR", subjectCode: "CSE310", termId: TERM_ID },
+    { instructorId: "21035", sectionId: "K1P2AQ", subjectCode: "INT331", termId: TERM_ID },
+    { instructorId: "21035", sectionId: "K1P2BR", subjectCode: "INT331", termId: TERM_ID },
+    { instructorId: "21036", sectionId: "K1P2AQ", subjectCode: "PEA305", termId: TERM_ID },
+    { instructorId: "21036", sectionId: "K1P2BR", subjectCode: "PEA305", termId: TERM_ID },
+    { instructorId: "21037", sectionId: "K1P2AQ", subjectCode: "MTH302", termId: TERM_ID },
+    { instructorId: "21037", sectionId: "K1P2BR", subjectCode: "MTH302", termId: TERM_ID },
+  ]);
+
+  // 5. Insert Users, Students, Academic Records, Snapshots, Alerts & Model Version
+  await UserModel.insertMany(allUsers);
   await StudentModel.insertMany(demoStudents);
   await MentorAssignmentModel.insertMany(demoMentorAssignments);
   await AttendanceRecordModel.insertMany(attendanceRecords);
@@ -731,37 +494,29 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
   await AssignmentSubmissionModel.insertMany(assignmentSubmissions);
   await LmsActivityModel.insertMany(lmsActivities);
   await RiskSnapshotModel.insertMany(demoRiskSnapshots);
-  await AlertModel.insertMany(demoAlerts);
+  if (demoAlerts.length > 0) {
+    await AlertModel.insertMany(demoAlerts);
+  }
+  if (demoInterventions.length > 0) {
+    await InterventionModel.insertMany(demoInterventions);
+  }
   await RiskModelVersionModel.insertMany([demoModelVersion]);
 
-  // Seed section and teaching assignments
-  await SectionModel.updateOne(
-    { _id: "SEC-CSE-101" },
-    { $set: { _id: "SEC-CSE-101", termId: 20261, subjectCodes: ["CS101", "CS102"] } },
-    { upsert: true }
-  );
-  await TeachingAssignmentModel.insertMany([
-    { instructorId: "INS-001", sectionId: "SEC-CSE-101", subjectCode: "CS101", termId: 20261 },
-    { instructorId: "INS-001-ALIAS", sectionId: "SEC-CSE-101", subjectCode: "CS101", termId: 20261 },
-    { instructorId: "INS-002", sectionId: "SEC-CSE-101", subjectCode: "CS102", termId: 20261 },
-    { instructorId: "HOD-001", sectionId: "SEC-CSE-101", subjectCode: "CS101", termId: 20261 },
-  ]);
-
-  // Record Audit Log Entry for Seeding Event
   const auditEntry: AuditEntry = {
     actorId: "ADM-001",
     action: "DATABASE_DEMO_SEEDED",
-    entityType: "System",
-    entityId: "SYSTEM_DEMO_5STUDENTS_2INSTRUCTORS",
+    entityType: "Term",
+    entityId: String(TERM_ID),
     before: null,
     after: {
-      seededUsers: demoUsers.length,
+      termId: TERM_ID,
+      sections: [...SECTIONS],
+      subjects: [...SUBJECTS],
       studentsCount: demoStudents.length,
-      highRiskStudent: "12409922",
-      section: "SEC-CSE-101",
-      openAlertId: demoAlerts[0]._id,
+      facultyCount: 6,
+      assessmentsCount: assessmentRecords.length,
     },
-    timestamp: new Date().toISOString(),
+    timestamp: nowIso,
   };
   await AuditEntryModel.create(auditEntry);
 
@@ -771,7 +526,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
 
   return {
     seeded: true,
-    usersCount: demoUsers.length,
+    usersCount: allUsers.length,
     studentsCount: demoStudents.length,
     mentorAssignmentsCount: demoMentorAssignments.length,
     attendanceRecordsCount: attendanceRecords.length,
@@ -789,21 +544,21 @@ if (process.argv[1] && process.argv[1].endsWith("seed-demo.js")) {
   seedDemoDatabase()
     .then((summary) => {
       console.log("================================================================================");
-      console.log("✅ Academic Risk Radar — Database Seeding Complete");
+      console.log(`✅ Academic Risk Radar — Term ${TERM_ID} Seeding Complete`);
       console.log("================================================================================");
-      console.log("Seeded Accounts (Default Password: Password123!):");
-      console.log("  • Instructor 1: instructor1@radar.edu (or instructor@radar.edu) | Prof. Rajesh Iyer (CS101)");
-      console.log("  • Instructor 2: instructor2@radar.edu                           | Dr. Meera Nambiar (CS102)");
-      console.log("  • Mentor:       mentor@radar.edu                                | Dr. Sunita Rao (MTR-001)");
-      console.log("  • Students (5): 12409921, 12409922, 12409923, 12409924, 12409925");
-      console.log("    Primary Demo: 12409922@radar.edu (or student@radar.edu)       | Rahul Sharma (High Risk)");
-      console.log("  • HoD / Dean:   hod@radar.edu, dean@radar.edu, admin@radar.edu");
+      console.log("Seeded Faculty & Admin (Default Password: Password123!):");
+      console.log("  • Instructor/Mentor 1: 21034 (rajesh.21034@radar.edu) — CSE310");
+      console.log("  • Instructor/Mentor 2: 21035 (meera.21035@radar.edu)  — INT331");
+      console.log("  • Instructor/Mentor 3: 21036 (vikram.21036@radar.edu) — PEA305");
+      console.log("  • Instructor/Mentor 4: 21037 (ananya.21037@radar.edu) — MTH302");
+      console.log("  • HoD:                 21090 (hod.21090@radar.edu)");
+      console.log("  • Dean:                21099 (dean.21099@radar.edu)");
+      console.log("  • Admin:               ADM-001 (admin@radar.edu)");
       console.log("--------------------------------------------------------------------------------");
-      console.log(`Academic Section:       SEC-CSE-101 (${summary.studentsCount} students: 12409921..12409925)`);
-      console.log(`Instructors:            2 (CS101 & CS102)`);
-      console.log(`Attendance Rule:        Average across both subjects (12409922: 60% CS101 + 70% CS102 = 65%)`);
-      console.log(`Calculated Snapshots:   ${summary.riskSnapshotsCount}`);
-      console.log(`Active Open Alert:      ALT-12409922-OPEN (Assigned to MTR-001)`);
+      console.log(`Sections:              K1P2AQ (30) & K1P2BR (30) = ${summary.studentsCount} students`);
+      console.log(`Assessments (4 Quiz):  ${summary.assessmentRecordsCount} records`);
+      console.log(`Risk Snapshots:        ${summary.riskSnapshotsCount} (4 weeks x 60 students)`);
+      console.log(`Alerts Generated:      ${summary.alertsCount}`);
       console.log("================================================================================");
       process.exit(0);
     })
