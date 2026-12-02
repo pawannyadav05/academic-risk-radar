@@ -6,7 +6,7 @@ import { Tabs } from "@/app/components/Tabs";
 import { PageHeader } from "@/app/components/PageHeader";
 import { Toast } from "@/app/(mentor)/inbox/components/Toast";
 import { SectionOverviewStats } from "./components/SectionOverviewStats";
-import { StudentsNeedingSupportNotice } from "./components/StudentsNeedingSupportNotice";
+import { SectionStudentRoster, SectionStudentItem } from "./components/SectionStudentRoster";
 import { UploadStepOneClass } from "./components/UploadStepOneClass";
 import { UploadStepTwoType } from "./components/UploadStepTwoType";
 import { UploadStepThreeData } from "./components/UploadStepThreeData";
@@ -49,6 +49,9 @@ export default function InstructorSectionsPage() {
 
   const [data, setData] = useState<SectionAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [roster, setRoster] = useState<SectionStudentItem[]>([]);
+  const [rosterLoading, setRosterLoading] = useState(true);
+  const [rosterError, setRosterError] = useState<string | null>(null);
   const [lastSubmissionDate, setLastSubmissionDate] = useState<string | null>(null);
 
   const [importSource, setImportSource] = useState<"attendance" | "assessment">("attendance");
@@ -103,9 +106,31 @@ export default function InstructorSectionsPage() {
     }
   }, [sectionId]);
 
+  const fetchRoster = useCallback(async () => {
+    if (!sectionId) return;
+    setRosterLoading(true);
+    setRosterError(null);
+    try {
+      const res = await fetch(`${API_BASE}/sections/${sectionId}/students`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `HTTP ${res.status}`);
+      }
+      const json = await res.json();
+      setRoster(Array.isArray(json.students) ? json.students : []);
+    } catch (err: unknown) {
+      setRosterError(err instanceof Error ? err.message : "Failed to load student roster");
+    } finally {
+      setRosterLoading(false);
+    }
+  }, [sectionId]);
+
   useEffect(() => {
     fetchAnalytics();
-  }, [fetchAnalytics]);
+    fetchRoster();
+  }, [fetchAnalytics, fetchRoster]);
 
   // Toast timer
   useEffect(() => {
@@ -208,6 +233,7 @@ export default function InstructorSectionsPage() {
 
       setToast({ message: "Risk scores updated", type: "success" });
       fetchAnalytics();
+      fetchRoster();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to submit academic data";
       setFeedback({ status: "error", message: msg });
@@ -255,10 +281,12 @@ export default function InstructorSectionsPage() {
         loading={loading}
       />
 
-      {/* 6. Students Needing Support Notice */}
-      <StudentsNeedingSupportNotice
+      {/* 6. Section Student Roster */}
+      <SectionStudentRoster
         sectionId={sectionId}
-        totalAtRisk={totalAtRisk}
+        students={roster}
+        loading={rosterLoading}
+        error={rosterError}
       />
 
       {/* Submission Feedback Panel */}
