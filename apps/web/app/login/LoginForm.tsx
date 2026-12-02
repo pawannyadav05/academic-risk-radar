@@ -6,15 +6,6 @@ import { LogIn, AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { loginAction, LoginState } from "@/actions/auth";
 import { ForgotPasswordModal } from "./components/ForgotPasswordModal";
 
-const DEMO_ROLES = [
-  { label: "Admin", email: "admin@radar.edu" },
-  { label: "Dean", email: "dean@radar.edu" },
-  { label: "HoD", email: "hod@radar.edu" },
-  { label: "Mentor", email: "mentor@radar.edu" },
-  { label: "Instructor", email: "instructor@radar.edu" },
-  { label: "Student", email: "12409922" },
-];
-
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
@@ -63,37 +54,6 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
   return (
     <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
       {returnUrl && <input type="hidden" name="returnUrl" value={returnUrl} />}
-
-      {/* Demo Quick Select */}
-      <div>
-        <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--text-muted)", marginBottom: "0.5rem" }}>
-          Demo accounts (password: Password123!)
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem" }}>
-          {DEMO_ROLES.map((role) => (
-            <button
-              key={role.label}
-              type="button"
-              onClick={() => {
-                setEmail(role.email);
-                setPassword("Password123!");
-              }}
-              style={{
-                fontSize: "0.75rem",
-                fontWeight: 500,
-                padding: "0.25rem 0.625rem",
-                borderRadius: "var(--radius-sm)",
-                border: email === role.email ? "1px solid var(--accent)" : "1px solid var(--border)",
-                background: email === role.email ? "var(--surface-3)" : "var(--surface)",
-                color: email === role.email ? "var(--accent)" : "var(--text)",
-                cursor: "pointer",
-              }}
-            >
-              {role.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Field 1: Identifier */}
       <div>
