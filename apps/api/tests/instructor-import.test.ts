@@ -228,10 +228,7 @@ describe("Instructor Section Academic Submission — RBAC & Validation Tests", (
   });
 
   it("REGRESSION: importLimiter applies only to import routes and does not limit other /api/v1 routes after 60+ requests", async () => {
-    const app = express();
-    app.use(express.json());
-    app.use(authenticateUser);
-    app.use("/api/v1", instructorImportRouter);
+    const app = createTestApp();
     app.get("/api/v1/scoring/health", (_req, res) => res.status(200).json({ ok: true }));
 
     const { port, close } = await startServer(app);
