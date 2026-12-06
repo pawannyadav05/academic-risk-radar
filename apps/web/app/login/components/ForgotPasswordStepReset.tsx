@@ -99,7 +99,7 @@ export function ForgotPasswordStepReset({
         <button type="button" onClick={onBack} disabled={isSubmitting} style={{ border: "none", background: "transparent", color: "var(--accent)", fontSize: "0.8125rem", cursor: "pointer", padding: 0 }}>
           Request new code
         </button>
-        <button type="submit" disabled={isSubmitting} style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 1rem", borderRadius: "4px", border: "1px solid var(--accent)", background: isSubmitting ? "var(--text-muted)" : "var(--accent)", color: "#FFFFFF", fontSize: "0.875rem", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer" }}>
+        <button type="submit" disabled={isSubmitting} style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 1rem", borderRadius: "4px", border: isSubmitting ? "1px solid var(--border)" : "1px solid var(--accent)", background: isSubmitting ? "var(--surface-2)" : "var(--accent)", color: isSubmitting ? "var(--text-muted)" : "var(--accent-contrast)", fontSize: "0.875rem", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer" }}>
           {isSubmitting ? <><Loader2 size={15} className="animate-spin" /><span>Resetting...</span></> : "Reset password"}
         </button>
       </div>

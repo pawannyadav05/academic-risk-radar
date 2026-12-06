@@ -59,10 +59,10 @@ export default function WithdrawModal({ intervention, onClose, onSubmitSuccess, 
 
         <div style={{ background: "var(--surface-2)", padding: "0.875rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)", marginBottom: "1rem", fontSize: "0.8125rem" }}>
           <div style={{ color: "var(--text-muted)", marginBottom: "0.25rem" }}>Action: <strong style={{ color: "var(--text)" }}>{intervention.action}</strong></div>
-          <div style={{ color: "var(--text-muted)" }}>Alert ID: <span style={{ fontFamily: "monospace", color: "var(--primary)" }}>{intervention.alertId}</span></div>
+          <div style={{ color: "var(--text-muted)" }}>Alert ID: <span style={{ fontFamily: "monospace", color: "var(--primary-text)" }}>{intervention.alertId}</span></div>
         </div>
 
-        <div style={{ background: "var(--surface-2)", border: "1px solid var(--warning)", color: "var(--warning)", padding: "0.625rem 0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem", marginBottom: "1.25rem" }}>
+        <div style={{ background: "var(--surface-2)", border: "1px solid var(--warning)", color: "var(--warning-text)", padding: "0.625rem 0.75rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem", marginBottom: "1.25rem" }}>
           This record will be hidden from the active list view but retained in institutional audit history.
         </div>
 
@@ -85,7 +85,7 @@ export default function WithdrawModal({ intervention, onClose, onSubmitSuccess, 
             type="button"
             onClick={handleWithdraw}
             disabled={loading}
-            style={{ background: "var(--danger)", border: "none", color: "var(--primary-contrast)", padding: "0.5rem 1.25rem", borderRadius: "var(--radius-sm)", cursor: loading ? "not-allowed" : "pointer", fontWeight: 600, fontSize: "0.8125rem", transition: "background 0.15s ease" }}
+            style={{ background: "var(--danger)", border: "none", color: "var(--danger-contrast)", padding: "0.5rem 1.25rem", borderRadius: "var(--radius-sm)", cursor: loading ? "not-allowed" : "pointer", fontWeight: 600, fontSize: "0.8125rem", transition: "background 0.15s ease" }}
           >
             {loading ? "Withdrawing..." : "Confirm withdrawal"}
           </button>

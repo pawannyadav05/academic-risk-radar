@@ -63,7 +63,7 @@ export function WhatThisMeansPanel({
         <div
           style={{
             background: "var(--surface-2)",
-            color: "var(--primary)",
+            color: "var(--primary-text)",
             padding: "0.35rem",
             borderRadius: "var(--radius-sm)",
             display: "inline-flex",

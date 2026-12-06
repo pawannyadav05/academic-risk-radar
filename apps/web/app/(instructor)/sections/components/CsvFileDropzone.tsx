@@ -82,7 +82,7 @@ export function CsvFileDropzone({ onFileUpload, disabled = false }: CsvFileDropz
           padding: "0.6rem",
           borderRadius: "50%",
           background: "var(--surface-2)",
-          color: "var(--primary)",
+          color: "var(--primary-text)",
           marginBottom: "0.6rem",
         }}
       >

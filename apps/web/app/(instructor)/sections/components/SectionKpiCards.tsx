@@ -10,7 +10,7 @@ export function SectionKpiCards({ totalStudents, totalAtRisk }: Props) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1.25rem", marginBottom: "2rem" }}>
       <div style={{ background: "var(--surface)", padding: "1.25rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: "1rem" }}>
-        <div style={{ background: "var(--surface-2)", padding: "0.75rem", borderRadius: "var(--radius-sm)", color: "var(--primary)" }}>
+        <div style={{ background: "var(--surface-2)", padding: "0.75rem", borderRadius: "var(--radius-sm)", color: "var(--primary-text)" }}>
           <Users size={20} />
         </div>
         <div>

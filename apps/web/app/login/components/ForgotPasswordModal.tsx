@@ -68,7 +68,7 @@ export function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordModalProp
             <button
               type="button"
               onClick={handleClose}
-              style={{ marginTop: "0.5rem", width: "100%", height: "42px", borderRadius: "4px", border: "1px solid var(--accent)", background: "var(--accent)", color: "#FFFFFF", fontSize: "0.875rem", fontWeight: 600, cursor: "pointer" }}
+              style={{ marginTop: "0.5rem", width: "100%", height: "42px", borderRadius: "4px", border: "1px solid var(--accent)", background: "var(--accent)", color: "var(--accent-contrast)", fontSize: "0.875rem", fontWeight: 600, cursor: "pointer" }}
             >
               Back to sign in
             </button>

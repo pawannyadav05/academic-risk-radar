@@ -45,7 +45,7 @@ export function RectifyConfirmModal({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.75rem" }}>
-          <div style={{ color: "var(--warning)", display: "inline-flex" }}>
+          <div style={{ color: "var(--warning-text)", display: "inline-flex" }}>
             <AlertTriangle size={22} />
           </div>
           <h2 id="confirm-modal-title" style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700, color: "var(--text)" }}>
@@ -84,7 +84,7 @@ export function RectifyConfirmModal({
               padding: "0.55rem 1.25rem",
               fontSize: "0.8125rem",
               fontWeight: 600,
-              color: "var(--primary-contrast)",
+              color: "var(--danger-contrast)",
               cursor: "pointer",
             }}
           >

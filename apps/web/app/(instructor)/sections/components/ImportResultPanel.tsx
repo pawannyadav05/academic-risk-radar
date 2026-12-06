@@ -100,7 +100,7 @@ export function ImportResultPanel({ feedback, onDismiss }: ImportResultPanelProp
 
           <div>
             <span style={{ color: "var(--text-muted)", display: "block" }}>Risk recalculation</span>
-            <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--primary)" }}>
+            <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--primary-text)" }}>
               {feedback.scoringRecalculation || "Completed"}
             </span>
           </div>

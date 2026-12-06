@@ -71,7 +71,7 @@ export function ConnectorStatusRow({ status }: ConnectorStatusRowProps) {
                   fontSize: "0.6875rem",
                   fontWeight: 600,
                   background: "var(--surface-2)",
-                  color: isHealthy ? "var(--steady)" : "var(--watch)",
+                  color: isHealthy ? "var(--steady)" : "var(--watch-text)",
                   border: `1px solid ${isHealthy ? "var(--steady)" : "var(--watch)"}`,
                   padding: "0.1rem 0.4rem",
                   borderRadius: "var(--radius-sm)",

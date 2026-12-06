@@ -37,7 +37,7 @@ export function FacultyRoleSwitcher({ role }: FacultyRoleSwitcherProps) {
             fontSize: "0.75rem",
             fontWeight: isHod ? 600 : 500,
             background: isHod ? "var(--surface)" : "transparent",
-            color: isHod ? "var(--primary)" : "var(--text-muted)",
+            color: isHod ? "var(--primary-text)" : "var(--text-muted)",
             textDecoration: "none",
           }}
           title="Head of Department Dashboard"
@@ -56,7 +56,7 @@ export function FacultyRoleSwitcher({ role }: FacultyRoleSwitcherProps) {
             fontSize: "0.75rem",
             fontWeight: isInstructor ? 600 : 500,
             background: isInstructor ? "var(--surface)" : "transparent",
-            color: isInstructor ? "var(--primary)" : "var(--text-muted)",
+            color: isInstructor ? "var(--primary-text)" : "var(--text-muted)",
             textDecoration: "none",
           }}
           title="Teaching Section & Marks"
@@ -75,7 +75,7 @@ export function FacultyRoleSwitcher({ role }: FacultyRoleSwitcherProps) {
             fontSize: "0.75rem",
             fontWeight: isMentor ? 600 : 500,
             background: isMentor ? "var(--surface)" : "transparent",
-            color: isMentor ? "var(--primary)" : "var(--text-muted)",
+            color: isMentor ? "var(--primary-text)" : "var(--text-muted)",
             textDecoration: "none",
           }}
           title="Mentee Alerts & Interventions"
@@ -102,7 +102,7 @@ export function FacultyRoleSwitcher({ role }: FacultyRoleSwitcherProps) {
           background: "var(--surface)",
           border: "1px solid var(--primary)",
           borderRadius: "var(--radius-sm)",
-          color: "var(--primary)",
+          color: "var(--primary-text)",
           padding: "0.3rem 0.65rem",
           fontSize: "0.8125rem",
           fontWeight: 600,
@@ -127,7 +127,7 @@ export function FacultyRoleSwitcher({ role }: FacultyRoleSwitcherProps) {
           background: "var(--surface)",
           border: "1px solid var(--primary)",
           borderRadius: "var(--radius-sm)",
-          color: "var(--primary)",
+          color: "var(--primary-text)",
           padding: "0.3rem 0.65rem",
           fontSize: "0.8125rem",
           fontWeight: 600,

@@ -82,7 +82,7 @@ export function AcademicDataUploadForm({
           disabled={uploading}
           style={{
             background: isRectify ? "var(--danger)" : "var(--primary)",
-            color: "var(--primary-contrast)",
+            color: isRectify ? "var(--danger-contrast)" : "var(--primary-contrast)",
             border: "none",
             borderRadius: "var(--radius-sm)",
             padding: "0.6rem 1.4rem",

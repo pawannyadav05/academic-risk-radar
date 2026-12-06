@@ -75,7 +75,7 @@ export function DeanDepartmentsAttentionTable({ departmentComparison }: DeanDepa
               <tr key={row.deptName} style={{ borderBottom: "1px solid var(--border)", color: "var(--text)" }}>
                 <td style={{ padding: "0.65rem 0.85rem", fontWeight: 600 }}>{row.deptName}</td>
                 <td style={{ padding: "0.65rem 0.85rem", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.total}</td>
-                <td style={{ padding: "0.65rem 0.85rem", textAlign: "right", fontVariantNumeric: "tabular-nums", color: row.atRisk > 0 ? "var(--primary)" : "var(--text)" }}>
+                <td style={{ padding: "0.65rem 0.85rem", textAlign: "right", fontVariantNumeric: "tabular-nums", color: row.atRisk > 0 ? "var(--primary-text)" : "var(--text)" }}>
                   {row.atRisk}
                 </td>
                 <td style={{ padding: "0.65rem 0.85rem", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
@@ -85,7 +85,7 @@ export function DeanDepartmentsAttentionTable({ departmentComparison }: DeanDepa
                       alignItems: "center",
                       gap: "0.25rem",
                       fontWeight: 600,
-                      color: row.atRiskPct > 20 ? "var(--danger)" : row.atRiskPct > 0 ? "var(--warning)" : "var(--success)",
+                      color: row.atRiskPct > 20 ? "var(--danger)" : row.atRiskPct > 0 ? "var(--warning-text)" : "var(--success)",
                     }}
                   >
                     {row.atRiskPct > 20 && <AlertTriangle size={12} />}

@@ -354,7 +354,7 @@ export function UserMenu({ session }: UserMenuProps) {
                       padding: "0.5rem 0.85rem",
                       fontSize: "0.8125rem",
                       fontWeight: item.active ? 600 : 400,
-                      color: item.active ? "var(--primary)" : "var(--text)",
+                      color: item.active ? "var(--primary-text)" : "var(--text)",
                       background: item.active ? "var(--surface-2)" : "transparent",
                       textDecoration: "none",
                       outline: "none",
@@ -364,7 +364,7 @@ export function UserMenu({ session }: UserMenuProps) {
                       <Icon size={14} />
                       <span>{item.label}</span>
                     </div>
-                    {item.active && <Check size={14} strokeWidth={2.5} style={{ color: "var(--primary)" }} />}
+                    {item.active && <Check size={14} strokeWidth={2.5} style={{ color: "var(--primary-text)" }} />}
                   </Link>
                 );
               })}
@@ -400,7 +400,7 @@ export function UserMenu({ session }: UserMenuProps) {
                   padding: "0.45rem 0.85rem",
                   fontSize: "0.8125rem",
                   fontWeight: isSelected ? 600 : 400,
-                  color: isSelected ? "var(--primary)" : "var(--text)",
+                  color: isSelected ? "var(--primary-text)" : "var(--text)",
                   background: isSelected ? "var(--surface-2)" : "transparent",
                   border: "none",
                   cursor: "pointer",
@@ -412,7 +412,7 @@ export function UserMenu({ session }: UserMenuProps) {
                   <Icon size={14} />
                   <span>{item.label}</span>
                 </div>
-                {isSelected && <Check size={14} strokeWidth={2.5} style={{ color: "var(--primary)" }} />}
+                {isSelected && <Check size={14} strokeWidth={2.5} style={{ color: "var(--primary-text)" }} />}
               </button>
             );
           })}

@@ -41,21 +41,26 @@ export function AlertCardsMobile({
         const isBreached = diffMs <= 0;
 
         let slaColor = "var(--text-muted)";
+        let slaTextColor = "var(--text-muted)";
         let slaText = `${Math.max(0, hoursLeft)}h left`;
         let slaPct = Math.min(100, Math.max(0, ((48 - hoursLeft) / 48) * 100));
 
         if (isAck) {
           slaColor = "var(--success)";
+          slaTextColor = "var(--success)";
           slaText = "Met";
           slaPct = 100;
         } else if (isBreached || isEscalated) {
           slaColor = "var(--danger)";
+          slaTextColor = "var(--danger)";
           slaText = isBreached ? "Breached" : "Sent to HoD";
           slaPct = 100;
         } else if (hoursLeft < 4) {
           slaColor = "var(--danger)";
+          slaTextColor = "var(--danger)";
         } else if (hoursLeft < 12) {
           slaColor = "var(--warning)";
+          slaTextColor = "var(--warning-text)";
         }
 
         let statusDotColor = "var(--warning)";
@@ -122,7 +127,7 @@ export function AlertCardsMobile({
 
             {/* SLA Bar */}
             <div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", marginBottom: "0.3rem", fontWeight: 600, color: slaColor }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", marginBottom: "0.3rem", fontWeight: 600, color: slaTextColor }}>
                 <span>SLA: {slaText}</span>
                 <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>
                   Raised {new Date(alert.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}

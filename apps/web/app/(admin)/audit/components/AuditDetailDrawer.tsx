@@ -72,7 +72,7 @@ export function AuditDetailDrawer({ entry, onClose }: AuditDetailDrawerProps) {
         <div style={{ padding: "1.25rem", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
-              <Tag size={16} style={{ color: "var(--primary)" }} />
+              <Tag size={16} style={{ color: "var(--primary-text)" }} />
               <h2 style={{ margin: 0, fontSize: "1.125rem", fontWeight: 700, color: "var(--text)" }}>
                 {entry.action.replace(/_/g, " ")}
               </h2>
@@ -134,7 +134,7 @@ export function AuditDetailDrawer({ entry, onClose }: AuditDetailDrawerProps) {
 
             <div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
-                <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--primary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--primary-text)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                   State after
                 </span>
               </div>

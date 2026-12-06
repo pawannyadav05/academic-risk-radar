@@ -40,7 +40,7 @@ export function CsvPreviewTable({
               {validCount} {validCount === 1 ? "row" : "rows"} ready for import
             </span>
           ) : (
-            <span style={{ color: "var(--warning)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+            <span style={{ color: "var(--warning-text)", display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
               <AlertTriangle size={15} />
               {validCount} {validCount === 1 ? "row" : "rows"} ok, {issueCount} need attention
             </span>
