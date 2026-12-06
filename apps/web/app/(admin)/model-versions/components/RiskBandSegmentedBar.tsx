@@ -17,10 +17,10 @@ export function RiskBandSegmentedBar({ thresholds, label }: RiskBandSegmentedBar
   const critPct = Math.max(0, 100 - high * 100);
 
   const bands = [
-    { name: "Low", pct: lowPct, cutoff: low, color: "var(--steady)", textColor: "var(--surface)" },
-    { name: "Moderate", pct: modPct, cutoff: moderate, color: "var(--watch)", textColor: "var(--text)" },
-    { name: "High", pct: highPct, cutoff: high, color: "var(--primary)", textColor: "var(--surface)" },
-    { name: "Critical", pct: critPct, cutoff: critical, color: "var(--danger)", textColor: "var(--surface)" },
+    { name: "Low", pct: lowPct, cutoff: low, color: "#10B981", textColor: "var(--surface)" },
+    { name: "Moderate", pct: modPct, cutoff: moderate, color: "#F59E0B", textColor: "var(--text)" },
+    { name: "High", pct: highPct, cutoff: high, color: "#EA580C", textColor: "var(--surface)" },
+    { name: "Critical", pct: critPct, cutoff: critical, color: "#DC2626", textColor: "var(--surface)" },
   ];
 
   return (
