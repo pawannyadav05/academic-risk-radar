@@ -101,7 +101,7 @@ export function ForgotPasswordStepRequest({
         <button
           type="submit"
           disabled={isSubmitting}
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1.1rem", borderRadius: "4px", border: "1px solid var(--accent)", background: isSubmitting ? "var(--text-muted)" : "var(--accent)", color: "#FFFFFF", fontSize: "0.875rem", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer" }}
+          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", padding: "0.55rem 1.1rem", borderRadius: "4px", border: isSubmitting ? "1px solid var(--border)" : "1px solid var(--accent)", background: isSubmitting ? "var(--surface-2)" : "var(--accent)", color: isSubmitting ? "var(--text-muted)" : "var(--accent-contrast)", fontSize: "0.875rem", fontWeight: 600, cursor: isSubmitting ? "not-allowed" : "pointer" }}
         >
           {isSubmitting ? (
             <>

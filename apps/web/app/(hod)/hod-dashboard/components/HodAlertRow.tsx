@@ -25,7 +25,7 @@ export function HodAlertRow({ alert, studentName, mentorName, onView }: HodAlert
     slaText = `Breached by ${breachedByHours}h`;
     slaColor = "var(--danger)";
   } else if (hoursLeft < 12) {
-    slaColor = "var(--warning)";
+    slaColor = "var(--warning-text)";
   }
 
   const escalatedDate = alert.escalatedAt
@@ -65,7 +65,7 @@ export function HodAlertRow({ alert, studentName, mentorName, onView }: HodAlert
             fontSize: "0.75rem",
             fontWeight: 600,
             background: isAck ? "var(--surface-2)" : isBreached ? "var(--surface-2)" : "var(--surface-2)",
-            color: isAck ? "var(--success)" : isBreached ? "var(--danger)" : "var(--warning)",
+            color: isAck ? "var(--success)" : isBreached ? "var(--danger)" : "var(--warning-text)",
             border: `1px solid ${isAck ? "var(--success)" : isBreached ? "var(--danger)" : "var(--warning)"}`,
           }}
         >

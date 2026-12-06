@@ -16,7 +16,7 @@ export function SectionOverviewStats({
   loading,
 }: SectionOverviewStatsProps) {
   const hasAttention = totalNeedingSupport > 0;
-  const attentionColor = hasAttention ? "var(--warning)" : "var(--text)";
+  const attentionColor = hasAttention ? "var(--warning-text)" : "var(--text)";
 
   if (loading) {
     return (

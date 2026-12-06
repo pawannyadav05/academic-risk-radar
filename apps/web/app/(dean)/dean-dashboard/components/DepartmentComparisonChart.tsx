@@ -128,7 +128,7 @@ export default function DepartmentComparisonChart({ departmentComparison }: Prop
                 <LabelList dataKey="total" position="top" content={renderBarLabel("var(--text-muted)", 500)} />
               </Bar>
               <Bar dataKey="atRisk" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={32} minPointSize={1}>
-                <LabelList dataKey="atRisk" position="top" content={renderBarLabel("var(--primary)", 600)} />
+                <LabelList dataKey="atRisk" position="top" content={renderBarLabel("var(--primary-text)", 600)} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

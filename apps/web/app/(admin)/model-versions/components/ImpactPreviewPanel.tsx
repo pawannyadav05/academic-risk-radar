@@ -17,7 +17,7 @@ interface ImpactPreviewPanelProps {
 
 const BAND_BADGE_COLORS: Record<string, { bg: string; color: string }> = {
   low: { bg: "var(--steady-subtle)", color: "var(--steady)" },
-  moderate: { bg: "var(--watch-subtle)", color: "var(--watch)" },
+  moderate: { bg: "var(--watch-subtle)", color: "var(--watch-text)" },
   high: { bg: "var(--accent-subtle)", color: "var(--accent)" },
   critical: { bg: "var(--danger-subtle)", color: "var(--danger)" },
 };

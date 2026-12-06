@@ -16,6 +16,7 @@ export function StatTiles({ attendancePct, cgpa }: StatTilesProps) {
 
   const isAttendanceDeficit = attendancePct < 75;
   const attendanceColor = isAttendanceDeficit ? "var(--warning)" : "var(--success)";
+  const attendanceTextColor = isAttendanceDeficit ? "var(--warning-text)" : "var(--success)";
 
   const numCgpa = parseFloat(cgpa) || 7.4;
   const cgpaPct = Math.min(100, Math.max(0, (numCgpa / 10) * 100));
@@ -69,7 +70,7 @@ export function StatTiles({ attendancePct, cgpa }: StatTilesProps) {
           </div>
 
           <div style={{ margin: "0.75rem 0 0.5rem", display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
-            <span style={{ fontSize: "2rem", fontWeight: 700, color: attendanceColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontSize: "2rem", fontWeight: 700, color: attendanceTextColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
               {attendancePct}%
             </span>
             <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>

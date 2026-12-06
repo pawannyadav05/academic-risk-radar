@@ -12,7 +12,7 @@ interface Props {
 
 const OUTCOMES = [
   { value: "improved", label: "Improved", color: "var(--success)", desc: "Demonstrated academic recovery" },
-  { value: "no_change", label: "No Change", color: "var(--warning)", desc: "No measurable shift observed" },
+  { value: "no_change", label: "No Change", color: "var(--warning-text)", desc: "No measurable shift observed" },
   { value: "deteriorated", label: "Deteriorated", color: "var(--danger)", desc: "Risk indicators worsened" },
   { value: "inconclusive", label: "Inconclusive", color: "var(--text-muted)", desc: "Insufficient data gathered" },
 ] as const;
@@ -53,7 +53,7 @@ export default function OutcomeModal({ intervention, onClose, onSubmitSuccess, a
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", width: "100%", maxWidth: "480px", padding: "1.5rem" }}>
         <h3 style={{ margin: "0 0 0.5rem", color: "var(--text)", fontSize: "1.125rem", fontWeight: 600 }}>Update intervention outcome</h3>
         <p style={{ margin: "0 0 1.25rem", color: "var(--text-muted)", fontSize: "0.8125rem" }}>
-          Record observed impact for <strong style={{ color: "var(--primary)" }}>{intervention.action}</strong>
+          Record observed impact for <strong style={{ color: "var(--primary-text)" }}>{intervention.action}</strong>
         </p>
 
         {error && (

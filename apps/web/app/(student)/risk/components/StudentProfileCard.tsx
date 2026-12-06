@@ -7,7 +7,7 @@ export const BAND_CONFIG: Record<
   { label: string; color: string; bg: string; border: string; icon: React.ReactNode }
 > = {
   low: { label: "On track", color: "var(--success)", bg: "var(--surface-2)", border: "var(--success)", icon: <CheckCircle size={14} /> },
-  moderate: { label: "Check in suggested", color: "var(--warning)", bg: "var(--surface-2)", border: "var(--warning)", icon: <Clock size={14} /> },
+  moderate: { label: "Check in suggested", color: "var(--warning-text)", bg: "var(--surface-2)", border: "var(--warning)", icon: <Clock size={14} /> },
   high: { label: "Support recommended", color: "var(--danger)", bg: "var(--surface-2)", border: "var(--danger)", icon: <HelpCircle size={14} /> },
   critical: { label: "Immediate support", color: "var(--danger)", bg: "var(--surface-2)", border: "var(--danger)", icon: <AlertCircle size={14} /> },
 };
@@ -97,7 +97,7 @@ export function StudentProfileCard({
           </div>
 
           <div>
-            <div style={{ fontSize: "2rem", fontWeight: "700", color: attendancePct < 75 ? "var(--warning)" : "var(--success)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{attendancePct}%</div>
+            <div style={{ fontSize: "2rem", fontWeight: "700", color: attendancePct < 75 ? "var(--warning-text)" : "var(--success)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{attendancePct}%</div>
             <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.3rem" }}>Attendance</div>
           </div>
         </div>
@@ -111,7 +111,7 @@ export function StudentProfileCard({
             onClick={() => onTabChange(tab)}
             style={{
               padding: "0.85rem 1.1rem", border: "none", background: "transparent",
-              color: activeTab === tab ? "var(--primary)" : "var(--text-muted)", fontWeight: activeTab === tab ? 600 : 400,
+              color: activeTab === tab ? "var(--primary-text)" : "var(--text-muted)", fontWeight: activeTab === tab ? 600 : 400,
               fontSize: "0.8125rem", cursor: "pointer",
               borderBottom: activeTab === tab ? "2px solid var(--primary)" : "2px solid transparent",
               display: "flex", alignItems: "center", gap: "0.4rem",

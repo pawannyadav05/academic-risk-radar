@@ -9,11 +9,12 @@ interface AcademicStandingHeroProps {
 
 const BAND_STATUS: Record<
   RiskBand,
-  { label: string; color: string; bg: string; border: string; icon: React.ReactNode; description: string }
+  { label: string; color: string; textColor: string; bg: string; border: string; icon: React.ReactNode; description: string }
 > = {
   low: {
     label: "On track",
     color: "var(--success)",
+    textColor: "var(--success)",
     bg: "var(--surface-2)",
     border: "var(--success)",
     icon: <CheckCircle size={16} strokeWidth={2.2} />,
@@ -22,6 +23,7 @@ const BAND_STATUS: Record<
   moderate: {
     label: "Check-in suggested",
     color: "var(--warning)",
+    textColor: "var(--warning-text)",
     bg: "var(--surface-2)",
     border: "var(--warning)",
     icon: <Clock size={16} strokeWidth={2.2} />,
@@ -30,6 +32,7 @@ const BAND_STATUS: Record<
   high: {
     label: "Support recommended",
     color: "var(--primary)",
+    textColor: "var(--primary-text)",
     bg: "var(--surface-2)",
     border: "var(--primary)",
     icon: <HelpCircle size={16} strokeWidth={2.2} />,
@@ -38,6 +41,7 @@ const BAND_STATUS: Record<
   critical: {
     label: "Immediate support",
     color: "var(--danger)",
+    textColor: "var(--danger)",
     bg: "var(--surface-2)",
     border: "var(--danger)",
     icon: <AlertCircle size={16} strokeWidth={2.2} />,
@@ -87,7 +91,7 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
               border: `1px solid ${current.border}`,
             }}
           >
-            <span style={{ color: current.color, display: "inline-flex" }}>{current.icon}</span>
+            <span style={{ color: current.textColor, display: "inline-flex" }}>{current.icon}</span>
             <span>{current.label}</span>
           </div>
         </div>
@@ -100,7 +104,7 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
               fontSize: "2.5rem",
               fontWeight: 700,
               lineHeight: 1,
-              color: current.color,
+              color: current.textColor,
               fontVariantNumeric: "tabular-nums",
             }}
           >

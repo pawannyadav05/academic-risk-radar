@@ -23,8 +23,8 @@ interface SectionStudentRosterProps {
 
 const BAND_META: Record<string, { label: string; color: string; bg: string; Icon: React.ElementType }> = {
   critical: { label: "Urgent support", color: "var(--danger)", bg: "var(--danger-subtle)", Icon: AlertTriangle },
-  high: { label: "Needs support", color: "var(--warning)", bg: "var(--watch-subtle)", Icon: AlertCircle },
-  moderate: { label: "Watch", color: "var(--watch)", bg: "var(--watch-subtle)", Icon: Eye },
+  high: { label: "Needs support", color: "var(--warning-text)", bg: "var(--watch-subtle)", Icon: AlertCircle },
+  moderate: { label: "Watch", color: "var(--watch-text)", bg: "var(--watch-subtle)", Icon: Eye },
   low: { label: "Steady", color: "var(--steady)", bg: "var(--steady-subtle)", Icon: CheckCircle2 },
 };
 

@@ -78,7 +78,7 @@ export function RectifyControl({
             color: "var(--text)",
           }}
         >
-          <div style={{ color: "var(--warning)", flexShrink: 0, marginTop: "1px" }}>
+          <div style={{ color: "var(--warning-text)", flexShrink: 0, marginTop: "1px" }}>
             <AlertCircle size={16} />
           </div>
           <div>

@@ -288,13 +288,13 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
               </div>
               <div>
                 <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block" }}>Standing Score</span>
-                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--primary)", fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--primary-text)", fontVariantNumeric: "tabular-nums" }}>
                   {studentData?.riskScore !== undefined ? `${studentData.riskScore} / 100` : "40 / 100"}
                 </span>
               </div>
               <div>
                 <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block" }}>Attendance</span>
-                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: (studentData?.attendancePct ?? 65) < 75 ? "var(--warning)" : "var(--success)", fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: (studentData?.attendancePct ?? 65) < 75 ? "var(--warning-text)" : "var(--success)", fontVariantNumeric: "tabular-nums" }}>
                   {studentData?.attendancePct !== undefined ? `${studentData.attendancePct}%` : "65%"}
                 </span>
               </div>
@@ -310,7 +310,7 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
               {/* Step 1: Raised */}
               <div style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
-                <div style={{ background: "var(--surface-2)", color: "var(--primary)", borderRadius: "50%", padding: "0.3rem", marginTop: "2px" }}>
+                <div style={{ background: "var(--surface-2)", color: "var(--primary-text)", borderRadius: "50%", padding: "0.3rem", marginTop: "2px" }}>
                   <Calendar size={14} />
                 </div>
                 <div>
@@ -325,7 +325,7 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
 
               {/* Step 2: SLA Status */}
               <div style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
-                <div style={{ background: "var(--surface-2)", color: isBreached ? "var(--danger)" : "var(--warning)", borderRadius: "50%", padding: "0.3rem", marginTop: "2px" }}>
+                <div style={{ background: "var(--surface-2)", color: isBreached ? "var(--danger)" : "var(--warning-text)", borderRadius: "50%", padding: "0.3rem", marginTop: "2px" }}>
                   <Clock size={14} />
                 </div>
                 <div>
