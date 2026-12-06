@@ -17,10 +17,10 @@ export function RiskBandSegmentedBar({ thresholds, label }: RiskBandSegmentedBar
   const critPct = Math.max(0, 100 - high * 100);
 
   const bands = [
-    { name: "Low", pct: lowPct, cutoff: low, color: "var(--steady)", textColor: "var(--surface)" },
-    { name: "Moderate", pct: modPct, cutoff: moderate, color: "var(--watch)", textColor: "var(--text)" },
-    { name: "High", pct: highPct, cutoff: high, color: "var(--primary)", textColor: "var(--surface)" },
-    { name: "Critical", pct: critPct, cutoff: critical, color: "var(--danger)", textColor: "var(--surface)" },
+    { name: "Low", pct: lowPct, cutoff: low, color: "#10B981", textColor: "var(--surface)" },
+    { name: "Moderate", pct: modPct, cutoff: moderate, color: "#2563EB", textColor: "var(--surface)" },
+    { name: "High", pct: highPct, cutoff: high, color: "#F97316", textColor: "var(--surface)" },
+    { name: "Critical", pct: critPct, cutoff: critical, color: "#DC2626", textColor: "var(--surface)" },
   ];
 
   return (
@@ -47,13 +47,14 @@ export function RiskBandSegmentedBar({ thresholds, label }: RiskBandSegmentedBar
           border: "1px solid var(--border)",
         }}
       >
-        {bands.map((b) => (
+        {bands.map((b, idx) => (
           <div
             key={b.name}
             aria-hidden="true"
             style={{
               width: `${Math.max(4, b.pct)}%`,
               background: b.color,
+              borderRight: idx < bands.length - 1 ? "2px solid var(--surface)" : "none",
               transition: "width 0.2s ease",
             }}
           />
