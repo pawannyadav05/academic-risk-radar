@@ -53,7 +53,8 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   return (
-    <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+    <>
+      <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
       {returnUrl && <input type="hidden" name="returnUrl" value={returnUrl} />}
 
       {/* Field 1: Identifier */}
@@ -191,11 +192,12 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
       )}
 
       <SubmitButton />
+      </form>
 
       <ForgotPasswordModal
         isOpen={showForgotPassword}
         onClose={() => setShowForgotPassword(false)}
       />
-    </form>
+    </>
   );
 }
