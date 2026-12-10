@@ -184,6 +184,12 @@ export function UserMenu({ session }: UserMenuProps) {
   }
 
   const roleDisplay = session.role?.toLowerCase() === "hod" ? "HoD" : session.role;
+  const activeRoleBadge =
+    hasMultipleRoles && pathname.startsWith("/sections")
+      ? "Instructor view"
+      : hasMultipleRoles && (pathname.startsWith("/inbox") || pathname.startsWith("/interventions"))
+      ? "Mentor view"
+      : roleDisplay;
 
   return (
     <div ref={containerRef} style={{ position: "relative" }}>
@@ -250,7 +256,7 @@ export function UserMenu({ session }: UserMenuProps) {
             border: 0,
           }}
         >
-          {session.name || session.email} {roleDisplay}
+          {session.name || session.email} {activeRoleBadge}
         </span>
 
         {/* User name - hidden on mobile */}
@@ -283,7 +289,7 @@ export function UserMenu({ session }: UserMenuProps) {
             textTransform: session.role?.toLowerCase() === "hod" ? "none" : "capitalize",
           }}
         >
-          {session.role?.toLowerCase() === "hod" ? "HoD" : session.role}
+          {activeRoleBadge}
         </span>
 
         {/* Chevron - hidden on mobile */}

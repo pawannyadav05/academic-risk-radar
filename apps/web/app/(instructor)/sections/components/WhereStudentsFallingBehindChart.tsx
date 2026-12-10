@@ -168,9 +168,9 @@ export function WhereStudentsFallingBehindChart({
                   </span>
                 )}
               />
-              <Bar dataKey="attendance" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={32} />
-              <Bar dataKey="assessment" fill="var(--primary)" fillOpacity={0.6} radius={[4, 4, 0, 0]} maxBarSize={32} />
-              <Bar dataKey="missingWork" fill="var(--primary)" fillOpacity={0.35} radius={[4, 4, 0, 0]} maxBarSize={32} />
+              <Bar dataKey="attendance" fill="var(--accent)" radius={[4, 4, 0, 0]} maxBarSize={32} />
+              <Bar dataKey="assessment" fill="var(--primary)" radius={[4, 4, 0, 0]} maxBarSize={32} />
+              <Bar dataKey="missingWork" fill="#8A4A7B" radius={[4, 4, 0, 0]} maxBarSize={32} />
             </BarChart>
           </ResponsiveContainer>
         </div>

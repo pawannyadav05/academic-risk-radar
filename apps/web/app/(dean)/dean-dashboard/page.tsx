@@ -23,7 +23,7 @@ interface InstitutionAnalytics {
   totalStudents: number;
   bandDistribution: { low: number; moderate: number; high: number; critical: number };
   departmentComparison?: RawDeptEntry[];
-  interventionSuccessRate: number;
+  interventionSuccessRate: number | null;
 }
 
 export default function DeanDashboardPage() {

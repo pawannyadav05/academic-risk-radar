@@ -117,11 +117,11 @@ function baseMetricsForTier(
   switch (tier) {
     case "critical":
       return {
-        attendanceRate: Math.max(0.35, 0.56 - deterioration + jitter()),
-        assessmentAvg: Math.max(0.25, 0.42 - deterioration + jitter()),
-        missingAssignmentsRatio: Math.min(0.85, 0.45 + weekOffset * 0.08),
-        lmsEngagementRatio: Math.max(0.15, 0.35 - deterioration * 0.5),
-        trendDeteriorationSignal: Math.min(1.0, 0.65 + weekOffset * 0.1),
+        attendanceRate: Math.max(0.32, 0.44 - deterioration * 0.6 + jitter()),
+        assessmentAvg: Math.max(0.20, 0.30 - deterioration * 0.5 + jitter()),
+        missingAssignmentsRatio: Math.min(0.95, 0.68 + weekOffset * 0.07),
+        lmsEngagementRatio: Math.max(0.12, 0.24 - deterioration * 0.4),
+        trendDeteriorationSignal: Math.min(1.0, 0.78 + weekOffset * 0.06),
       };
     case "high":
       return {
@@ -194,7 +194,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email: "rajesh.21034@radar.edu",
       role: "instructor",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: ["K1P2AQ", "K1P2BR"],
       identityId: "21034",
       hodUid: "21090",
@@ -206,7 +206,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email: "meera.21035@radar.edu",
       role: "instructor",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: ["K1P2AQ", "K1P2BR"],
       identityId: "21035",
       hodUid: "21090",
@@ -218,7 +218,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email: "vikram.21036@radar.edu",
       role: "instructor",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: ["K1P2AQ", "K1P2BR"],
       identityId: "21036",
       hodUid: "21090",
@@ -230,7 +230,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email: "ananya.21037@radar.edu",
       role: "instructor",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: ["K1P2AQ", "K1P2BR"],
       identityId: "21037",
       hodUid: "21090",
@@ -242,7 +242,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email: "hod.21090@radar.edu",
       role: "hod",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: ["K1P2AQ", "K1P2BR"],
       identityId: "21090",
       deanUid: "21099",
@@ -253,7 +253,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email: "dean.21099@radar.edu",
       role: "dean",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: [],
       identityId: "21099",
     },
@@ -304,7 +304,7 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       email,
       role: "student",
       passwordHash,
-      departmentId: "K1P2",
+      departmentId: "CSE",
       sectionIds: [sectionId],
       identityId: studentId,
     });
@@ -395,35 +395,41 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
 
     // Create alerts for high & critical students on their latest snapshot
     if (latestSnapshot && (latestSnapshot.band === "high" || latestSnapshot.band === "critical")) {
-      const alertId = `ALT-${studentId}-OPEN`;
-      const isEscalated = latestSnapshot.band === "critical" && i % 2 === 1;
-      const slaDeadline = new Date(
-        nowDate.getTime() + (isEscalated ? -6 : 42) * 60 * 60 * 1000
-      ).toISOString();
+      const alertId = `ALT-${studentId}`;
+      const isEscalated = latestSnapshot.band === "critical" || i % 3 === 1;
+      const createdHoursAgo = isEscalated ? 54 + (i % 18) : 12 + (i % 16);
+      const createdAtDate = new Date(nowDate.getTime() - createdHoursAgo * 60 * 60 * 1000);
+      const slaDeadlineDate = new Date(createdAtDate.getTime() + 48 * 60 * 60 * 1000);
+      const escalatedAtDate = new Date(slaDeadlineDate.getTime() + ((i % 5) + 1) * 15 * 60 * 1000);
 
       demoAlerts.push({
         _id: alertId,
         studentId,
         mentorId: mentorUid,
+        hodId: "21090",
         riskSnapshotId: latestSnapshot._id,
         status: isEscalated ? "escalated" : "open",
-        createdAt: nowIso,
+        createdAt: createdAtDate.toISOString(),
         acknowledgedAt: null,
-        escalatedAt: isEscalated ? nowIso : null,
-        slaDeadline,
+        escalatedAt: isEscalated ? escalatedAtDate.toISOString() : null,
+        slaDeadline: slaDeadlineDate.toISOString(),
+        isOverdue: isEscalated,
       });
 
-      if (i % 6 === 1) {
+      if (i % 5 === 1 || i % 6 === 1) {
+        const outcomeOptions: Array<"improved" | "stable" | null> = ["improved", "improved", "stable", null];
+        const chosenOutcome = outcomeOptions[demoInterventions.length % outcomeOptions.length];
+        const intCreatedAt = new Date(createdAtDate.getTime() + 18 * 60 * 60 * 1000).toISOString();
         demoInterventions.push({
           _id: `INT-${studentId}-01`,
           alertId,
           mentorId: mentorUid,
           action: "1-on-1 academic counseling session",
-          notes: "Reviewed quiz trends and attendance plan for Term 26271.",
-          createdAt: nowIso,
+          notes: "Reviewed quiz trends and attendance recovery plan for Term 26271.",
+          createdAt: intCreatedAt,
           followUpDate: new Date(nowDate.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          outcome: "stable",
-          outcomeRecordedAt: nowIso,
+          outcome: chosenOutcome,
+          outcomeRecordedAt: chosenOutcome ? nowIso : null,
         });
       }
     }

@@ -118,11 +118,9 @@ export default function StudentRiskPage() {
   }
 
   const studentId = session?.identityId || session?.id || "N/A";
-  const studentName =
-    session?.name ||
-    (profile as any)?.name ||
-    (profile as any)?.studentName ||
-    studentId;
+  const profileName = (profile as { name?: string | null } | null)?.name;
+  const sessionName = session?.name && !/^\d+$/.test(session.name.trim()) ? session.name : null;
+  const studentName = profileName || sessionName || studentId;
   const section = session?.sectionIds?.[0] || "SEC-CSE-101";
 
   if (!risk) {

@@ -19,7 +19,7 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
 import mongoose from "mongoose";
-import { InterventionModel, AlertModel, MentorAssignmentModel, UserModel } from "../../db/schemas.js";
+import { InterventionModel, AlertModel, MentorAssignmentModel, StudentModel, UserModel } from "../../db/schemas.js";
 
 /**
  * Sanitize a string ID to prevent NoSQL injection.
@@ -371,8 +371,46 @@ export async function listInterventions(req: Request, res: Response) {
       InterventionModel.countDocuments(filter),
     ]);
 
+    const alertIds = Array.from(new Set(interventions.map((i) => i.alertId).filter(Boolean)));
+    const mentorIds = Array.from(new Set(interventions.map((i) => i.mentorId).filter(Boolean)));
+
+    const [alerts, mentors] = await Promise.all([
+      alertIds.length > 0
+        ? AlertModel.find({ _id: { $in: alertIds } }).select("_id studentId").lean()
+        : Promise.resolve([]),
+      mentorIds.length > 0
+        ? UserModel.find({ $or: [{ _id: { $in: mentorIds } }, { identityId: { $in: mentorIds } }] })
+            .select("_id identityId name")
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    const alertToStudent = new Map(alerts.map((a) => [a._id, a.studentId]));
+    const studentIds = Array.from(new Set(alerts.map((a) => a.studentId).filter(Boolean)));
+    const students =
+      studentIds.length > 0
+        ? await StudentModel.find({ _id: { $in: studentIds } }).select("_id name").lean()
+        : [];
+    const studentNameMap = new Map(students.map((s) => [s._id, s.name]));
+
+    const mentorNameMap = new Map<string, string>();
+    for (const m of mentors) {
+      mentorNameMap.set(m._id, m.name);
+      if (m.identityId) mentorNameMap.set(m.identityId, m.name);
+    }
+
+    const enrichedInterventions = interventions.map((item) => {
+      const sId = alertToStudent.get(item.alertId) || (item as { studentId?: string }).studentId || null;
+      return {
+        ...item,
+        studentId: sId,
+        studentName: sId ? studentNameMap.get(sId) || null : null,
+        mentorName: mentorNameMap.get(item.mentorId) || null,
+      };
+    });
+
     return res.status(200).json({
-      interventions,
+      interventions: enrichedInterventions,
       totalCount,
       page,
       limit,

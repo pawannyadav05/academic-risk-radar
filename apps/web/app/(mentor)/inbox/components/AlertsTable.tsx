@@ -15,14 +15,6 @@ interface AlertsTableProps {
   onSort: (field: "studentId" | "status" | "slaDeadline" | "createdAt") => void;
 }
 
-const STUDENT_NAMES: Record<string, string> = {
-  "12409922": "Rahul Sharma",
-  "12409921": "Aarav Patel",
-  "12409923": "Priya Nair",
-  "12409924": "Rohan Gupta",
-  "12409925": "Ananya Sen",
-};
-
 export function AlertsTable({
   alerts,
   onRowClick,
@@ -101,7 +93,7 @@ export function AlertsTable({
             const isAck = alert.status === "acknowledged" || alert.status === "closed";
             const isEscalated = alert.status === "escalated";
             const isSaving = acknowledgingId === alert._id;
-            const studentName = STUDENT_NAMES[alert.studentId] || "Enrolled Student";
+            const studentName = (alert as Alert & { studentName?: string | null }).studentName || alert.studentId;
 
             // SLA calculation
             const diffMs = new Date(alert.slaDeadline).getTime() - Date.now();

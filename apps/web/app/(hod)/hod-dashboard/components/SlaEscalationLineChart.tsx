@@ -22,15 +22,15 @@ interface Props {
   }>;
 }
 
-export default function SlaEscalationLineChart({ escalatedAlerts = 0, recentTrends }: Props) {
+export default function SlaEscalationLineChart({ recentTrends }: Props) {
   const [showTable, setShowTable] = useState(false);
   const hasData = Boolean(recentTrends && recentTrends.length > 0);
 
   const chartData: SlaTrendRow[] = hasData
     ? (recentTrends || []).map((t) => ({
         week: t.week.replace(/^.*-W/, "Wk "),
-        atRisk: (t.bandCounts.high || 0) + (t.bandCounts.critical || 0),
-        escalated: Math.min(escalatedAlerts, (t.bandCounts.high || 0) + (t.bandCounts.critical || 0)),
+        high: t.bandCounts.high || 0,
+        critical: t.bandCounts.critical || 0,
       }))
     : [];
 
@@ -39,10 +39,10 @@ export default function SlaEscalationLineChart({ escalatedAlerts = 0, recentTren
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
         <div>
           <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>
-            48-hour SLA resolution &amp; escalation trend
+            Weekly high &amp; critical risk trend
           </h3>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.75rem", color: "var(--text-muted)" }}>
-            Trailing 4 weeks resolution against 48-hour policy.
+            Trailing 4 weeks of students in High and Critical support bands.
           </p>
         </div>
 
@@ -88,13 +88,13 @@ export default function SlaEscalationLineChart({ escalatedAlerts = 0, recentTren
             <LineChart data={chartData} margin={{ top: 20, right: 20, left: -5, bottom: 15 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
               <XAxis dataKey="week" stroke="var(--text-muted)" fontSize={11} tickLine={false} label={{ value: "Week", position: "insideBottom", offset: -10, fill: "var(--text-muted)", fontSize: 11 }} />
-              <YAxis stroke="var(--text-muted)" fontSize={11} allowDecimals={false} tickLine={false} label={{ value: "Students / Alerts", angle: -90, position: "insideLeft", offset: 12, fill: "var(--text-muted)", fontSize: 11 }} />
+              <YAxis stroke="var(--text-muted)" fontSize={11} allowDecimals={false} tickLine={false} label={{ value: "Students", angle: -90, position: "insideLeft", offset: 12, fill: "var(--text-muted)", fontSize: 11 }} />
               <Tooltip
                 contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", color: "var(--text)", borderRadius: "var(--radius-sm)", fontSize: "0.8125rem" }}
                 itemStyle={{ color: "var(--text)" }}
                 formatter={(val: number | string | readonly (string | number)[] | undefined, name: number | string | undefined) => [
-                  `${val ?? 0}`,
-                  name === "atRisk" ? "At-risk cohort" : "SLA breaches (>48h)",
+                  `${val ?? 0} students`,
+                  name === "high" ? "High support" : "Critical support",
                 ]}
               />
               <Legend
@@ -103,12 +103,12 @@ export default function SlaEscalationLineChart({ escalatedAlerts = 0, recentTren
                 wrapperStyle={{ paddingBottom: "10px", fontSize: "12px" }}
                 formatter={(val) => (
                   <span style={{ color: "var(--text)", fontWeight: 500, marginRight: "1rem" }}>
-                    {val === "atRisk" ? "At-risk cohort (Solid)" : "SLA breaches (>48h) (Dashed)"}
+                    {val === "high" ? "High support" : "Critical support"}
                   </span>
                 )}
               />
-              <Line type="monotone" dataKey="atRisk" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 4, fill: "var(--primary)" }} />
-              <Line type="monotone" dataKey="escalated" stroke="var(--danger)" strokeWidth={2.5} strokeDasharray="5 5" dot={{ r: 5, fill: "var(--danger)" }} />
+              <Line type="monotone" dataKey="high" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 4, fill: "var(--primary)" }} />
+              <Line type="monotone" dataKey="critical" stroke="var(--danger)" strokeWidth={2.5} strokeDasharray="5 5" dot={{ r: 5, fill: "var(--danger)" }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

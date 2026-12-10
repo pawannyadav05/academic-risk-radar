@@ -64,10 +64,10 @@ export default function DepartmentComparisonChart({ departmentComparison }: Prop
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
         <div>
           <h3 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>
-            Cross-department risk comparison
+            Section risk comparison
           </h3>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.75rem", color: "var(--text-muted)" }}>
-            Total enrolled vs at-risk cohort by academic department.
+            Total enrolled vs at-risk cohort by section.
           </p>
         </div>
 
@@ -104,7 +104,7 @@ export default function DepartmentComparisonChart({ departmentComparison }: Prop
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 20, right: 20, left: -5, bottom: 15 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-              <XAxis dataKey="dept" stroke="var(--text-muted)" fontSize={11} tickLine={false} label={{ value: "Department", position: "insideBottom", offset: -10, fill: "var(--text-muted)", fontSize: 11 }} />
+              <XAxis dataKey="dept" stroke="var(--text-muted)" fontSize={11} tickLine={false} label={{ value: "Section", position: "insideBottom", offset: -10, fill: "var(--text-muted)", fontSize: 11 }} />
               <YAxis stroke="var(--text-muted)" fontSize={11} allowDecimals={false} tickLine={false} label={{ value: "Students", angle: -90, position: "insideLeft", offset: 12, fill: "var(--text-muted)", fontSize: 11 }} />
               <Tooltip
                 contentStyle={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", color: "var(--text)", borderRadius: "var(--radius-sm)", fontSize: "0.8125rem" }}

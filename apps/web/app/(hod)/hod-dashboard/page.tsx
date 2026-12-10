@@ -38,7 +38,7 @@ export default function HodDashboardPage() {
       const res = await fetch(`${API_BASE}/auth/me`, { credentials: "include" });
       if (res.ok) {
         const body = await res.json();
-        const dept = body.user?.departmentId || "DEP-CSE";
+        const dept = body.user?.departmentId || "CSE";
         setDepartmentId(dept);
         return dept;
       }
@@ -89,7 +89,7 @@ export default function HodDashboardPage() {
   }, [initUser, fetchAnalytics]);
 
   const atRiskCount = data ? (data.bandDistribution.high || 0) + (data.bandDistribution.critical || 0) : 0;
-  const currentDept = departmentId || "DEP-CSE";
+  const currentDept = departmentId || "CSE";
 
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "1.5rem 0", color: "var(--text)" }}>
@@ -126,17 +126,25 @@ export default function HodDashboardPage() {
       <PageHeader
         breadcrumb={`Head of Department / ${currentDept}`}
         title={activeTab === "overview" ? "Department overview" : activeTab === "alerts" ? "Supervised alerts & escalations" : "Mentor intervention logs"}
-        description="Risk distribution and 48-hour alert escalations for your department."
+        description={
+          activeTab === "overview"
+            ? "Risk distribution and weekly trends for your department."
+            : activeTab === "alerts"
+            ? "Monitor open alerts and 48-hour SLA escalations across department mentors."
+            : "Review mentor intervention sessions and recorded student outcomes."
+        }
       />
 
-      {/* KPI metric cards (Shown across HoD view) */}
-      <HodKpiRow
-        totalStudents={data?.totalStudents}
-        atRiskCount={atRiskCount}
-        escalatedAlerts={data?.escalatedAlerts}
-        loading={loading}
-        hasError={!!error}
-      />
+      {/* KPI metric cards (Overview tab) */}
+      {activeTab === "overview" && (
+        <HodKpiRow
+          totalStudents={data?.totalStudents}
+          atRiskCount={atRiskCount}
+          escalatedAlerts={data?.escalatedAlerts}
+          loading={loading}
+          hasError={!!error}
+        />
+      )}
 
       {error && (
         <HodErrorBanner

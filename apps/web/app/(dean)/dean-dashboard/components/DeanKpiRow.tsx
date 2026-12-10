@@ -4,7 +4,7 @@ import { Users, AlertTriangle, TrendingUp } from "lucide-react";
 interface DeanKpiRowProps {
   totalStudents?: number;
   atRiskCount?: number;
-  interventionSuccessRate?: number;
+  interventionSuccessRate?: number | null;
   loading: boolean;
   hasError: boolean;
 }
@@ -44,8 +44,12 @@ export function DeanKpiRow({
   const atRiskDisplay = hasError || atRiskCount === undefined || atRiskCount === null ? "—" : atRiskCount;
 
   let successRateDisplay = "—";
-  if (!hasError && typeof interventionSuccessRate === "number") {
-    successRateDisplay = `${Math.round(interventionSuccessRate * 100)}%`;
+  if (!hasError) {
+    if (typeof interventionSuccessRate === "number") {
+      successRateDisplay = `${Math.round(interventionSuccessRate * 100)}%`;
+    } else if (interventionSuccessRate === null) {
+      successRateDisplay = "N/A";
+    }
   }
 
   const cardStyle: React.CSSProperties = {

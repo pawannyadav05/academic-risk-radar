@@ -5,28 +5,30 @@ import { Intervention } from "@academic-risk-radar/shared-types";
 import { FileText } from "lucide-react";
 import { HodInterventionRow } from "./HodInterventionRow";
 
+type EnrichedIntervention = Intervention & {
+  studentId?: string | null;
+  studentName?: string | null;
+  mentorName?: string | null;
+};
+
 interface HodInterventionLogsTabProps {
-  interventions: Intervention[];
+  interventions: EnrichedIntervention[];
   loading: boolean;
 }
-
-const MENTOR_NAMES: Record<string, string> = {
-  "HOD-001": "Dr. Amit Verma (HoD)",
-  "INS-001": "Prof. Rajesh Iyer",
-  "MTR-001": "Dr. Sanjay Roy",
-};
-
-const STUDENT_NAMES: Record<string, string> = {
-  "12409921": "Aarav Patel",
-  "12409922": "Rahul Sharma",
-  "12409923": "Priya Nair",
-  "12409924": "Rohan Gupta",
-  "12409925": "Ananya Sen",
-};
 
 export function HodInterventionLogsTab({ interventions, loading }: HodInterventionLogsTabProps) {
   const [mentorFilter, setMentorFilter] = useState("all");
   const [outcomeFilter, setOutcomeFilter] = useState("all");
+
+  const mentorOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of interventions) {
+      if (item.mentorId && !map.has(item.mentorId)) {
+        map.set(item.mentorId, item.mentorName || item.mentorId);
+      }
+    }
+    return Array.from(map.entries());
+  }, [interventions]);
 
   const filteredInterventions = useMemo(() => {
     return interventions.filter((i) => {
@@ -62,9 +64,11 @@ export function HodInterventionLogsTab({ interventions, loading }: HodInterventi
             style={{ fontSize: "0.8125rem", padding: "0.45rem 0.75rem" }}
           >
             <option value="all">All Mentors</option>
-            <option value="HOD-001">Dr. Amit Verma (HoD)</option>
-            <option value="INS-001">Prof. Rajesh Iyer</option>
-            <option value="MTR-001">Dr. Sanjay Roy</option>
+            {mentorOptions.map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -107,13 +111,13 @@ export function HodInterventionLogsTab({ interventions, loading }: HodInterventi
             </thead>
             <tbody>
               {filteredInterventions.map((i) => {
-                const sId = i.alertId?.replace("ALT-", "").split("-")[0] || "";
+                const sId = i.studentId || i.alertId?.replace("ALT-", "").split("-")[0] || "";
                 return (
                   <HodInterventionRow
                     key={i._id}
                     intervention={i}
-                    mentorName={MENTOR_NAMES[i.mentorId] || i.mentorId}
-                    studentName={STUDENT_NAMES[sId] || "Enrolled Student"}
+                    mentorName={i.mentorName || i.mentorId}
+                    studentName={i.studentName || sId || "Student"}
                   />
                 );
               })}

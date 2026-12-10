@@ -13,14 +13,14 @@ import { Table, PieChart as PieChartIcon } from "lucide-react";
 import { DeanOutcomeDonutTable, OutcomeSlice } from "./DeanOutcomeDonutTable";
 
 interface Props {
-  interventionSuccessRate?: number;
+  interventionSuccessRate?: number | null;
 }
 
 export default function OutcomeSuccessDonutChart({ interventionSuccessRate }: Props) {
   const [showTable, setShowTable] = useState(false);
 
-  const hasInterventions = typeof interventionSuccessRate === "number" && interventionSuccessRate > 0;
-  const successPct = typeof interventionSuccessRate === "number" ? Math.round(interventionSuccessRate * 100) : 0;
+  const hasInterventions = typeof interventionSuccessRate === "number";
+  const successPct = hasInterventions ? Math.round(interventionSuccessRate * 100) : 0;
 
   const data: OutcomeSlice[] = hasInterventions
     ? [

@@ -12,6 +12,7 @@ import { UploadStepTwoType } from "./components/UploadStepTwoType";
 import { UploadStepThreeData } from "./components/UploadStepThreeData";
 import { CsvPreviewTable } from "./components/CsvPreviewTable";
 import { SubmitActionBar } from "./components/SubmitActionBar";
+import { parseCsvRows } from "./components/parseCsvRows";
 import { ImportResultPanel } from "./components/ImportResultPanel";
 import { WhereStudentsFallingBehindChart } from "./components/WhereStudentsFallingBehindChart";
 import { TeachingAssignmentItem } from "./components/TeachingDropdowns";
@@ -73,6 +74,11 @@ export default function InstructorSectionsPage() {
             const first = body.assignments[0];
             setSelectedSubject(first.subjectCode);
             setSectionId(first.sectionId);
+            setCsvContent((prev) =>
+              prev === SAMPLE_CSV.attendance
+                ? SAMPLE_CSV.attendance.replace(/CS101/g, first.subjectCode)
+                : prev
+            );
           }
         }
       } catch (err) {
@@ -179,10 +185,34 @@ export default function InstructorSectionsPage() {
     document.body.removeChild(link);
   };
 
-  const rowCount = useMemo(() => {
-    const lines = csvContent.split("\n").map((l) => l.trim()).filter(Boolean);
-    return Math.max(0, lines.length - 1);
-  }, [csvContent]);
+  const { totalRows: rowCount, validCount: validRowCount } = useMemo(() => {
+    const parsed = parseCsvRows(csvContent, selectedSubject, importSource);
+    return { totalRows: parsed.totalRows, validCount: parsed.validCount };
+  }, [csvContent, selectedSubject, importSource]);
+
+  const handleCellChange = useCallback(
+    (rowIndex: number, header: string, newValue: string) => {
+      const lines = csvContent.split("\n");
+      if (lines.length < 2) return;
+      const headers = lines[0].split(",").map((h) => h.trim());
+      const colIdx = headers.indexOf(header);
+      if (colIdx === -1) return;
+
+      let nonEmptyRow = 0;
+      for (let i = 1; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        nonEmptyRow++;
+        if (nonEmptyRow === rowIndex) {
+          const cols = lines[i].split(",");
+          cols[colIdx] = newValue;
+          lines[i] = cols.join(",");
+          break;
+        }
+      }
+      setCsvContent(lines.join("\n"));
+    },
+    [csvContent]
+  );
 
   const handleSubmitData = async () => {
     if (!csvContent.trim()) {
@@ -338,6 +368,7 @@ export default function InstructorSectionsPage() {
           csvContent={csvContent}
           selectedSubject={selectedSubject}
           importSource={importSource}
+          onCellChange={handleCellChange}
         />
 
         {/* 5. Sticky Submit Action Bar */}
@@ -345,6 +376,7 @@ export default function InstructorSectionsPage() {
           importSource={importSource}
           selectedSubject={selectedSubject}
           rowCount={rowCount}
+          validCount={validRowCount}
           uploading={uploading}
           isRectify={isRectify}
           onSubmit={handleSubmitData}

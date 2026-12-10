@@ -161,14 +161,15 @@ export default function MentorInboxPage() {
     setToast({ message: "Mentoring action recorded successfully.", type: "success" });
   };
 
-  // Subtitle with singular/plural support
-  const unacknowledgedCount = counts.open + counts.escalated;
+  // Subtitle with clear distinction between open vs escalated to HoD
   const subtitle =
-    unacknowledgedCount === 0
+    counts.open === 0 && counts.escalated === 0
       ? "All alerts are acknowledged or closed."
-      : unacknowledgedCount === 1
-      ? "1 alert needs your acknowledgement"
-      : `${unacknowledgedCount} alerts need your acknowledgement`;
+      : counts.open === 0
+      ? `No open alerts. ${counts.escalated} ${counts.escalated === 1 ? "alert has" : "alerts have"} been sent to HoD.`
+      : counts.escalated === 0
+      ? `${counts.open} ${counts.open === 1 ? "alert needs" : "alerts need"} your acknowledgement.`
+      : `${counts.open} open ${counts.open === 1 ? "alert needs" : "alerts need"} acknowledgement · ${counts.escalated} sent to HoD.`;
 
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "1.5rem 0", color: "var(--text)" }}>
@@ -432,11 +433,15 @@ export default function MentorInboxPage() {
             <CheckCircle size={28} strokeWidth={2} />
           </div>
           <h3 style={{ margin: "0 0 0.35rem", fontSize: "1.125rem", fontWeight: 700, color: "var(--text)" }}>
-            You&apos;re all caught up
+            {statusFilter === "open" && counts.escalated > 0 ? "No open alerts" : "You\u2019re all caught up"}
           </h3>
           <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)" }}>
-            {statusFilter !== "all" || searchQuery
-              ? "No alerts match the active filter or search query."
+            {searchQuery
+              ? `No alerts match "${searchQuery}".`
+              : statusFilter === "open" && counts.escalated > 0
+              ? `${counts.escalated} ${counts.escalated === 1 ? "alert has" : "alerts have"} passed the 48-hour SLA and ${counts.escalated === 1 ? "is" : "are"} in the Sent to HoD tab.`
+              : statusFilter !== "all"
+              ? `No alerts in the ${statusFilter} view.`
               : "All mentee alerts are acknowledged or closed."}
           </p>
         </div>
