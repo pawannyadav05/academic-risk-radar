@@ -13,37 +13,37 @@ const BAND_STATUS: Record<
 > = {
   low: {
     label: "On track",
-    color: "var(--success)",
-    textColor: "var(--success)",
+    color: "#10B981",
+    textColor: "#047857",
     bg: "var(--surface-2)",
-    border: "var(--success)",
+    border: "#10B981",
     icon: <CheckCircle size={16} strokeWidth={2.2} />,
     description: "Your academic momentum meets all department guidelines.",
   },
   moderate: {
     label: "Check-in suggested",
-    color: "var(--warning)",
-    textColor: "var(--warning-text)",
+    color: "#2563EB",
+    textColor: "#1D4ED8",
     bg: "var(--surface-2)",
-    border: "var(--warning)",
+    border: "#2563EB",
     icon: <Clock size={16} strokeWidth={2.2} />,
     description: "A friendly review with your mentor is recommended to keep you steady.",
   },
   high: {
     label: "Support recommended",
-    color: "var(--primary)",
-    textColor: "var(--primary-text)",
+    color: "#F97316",
+    textColor: "#C2410C",
     bg: "var(--surface-2)",
-    border: "var(--primary)",
+    border: "#F97316",
     icon: <HelpCircle size={16} strokeWidth={2.2} />,
     description: "Course milestones indicate additional academic guidance is advisable.",
   },
   critical: {
     label: "Immediate support",
-    color: "var(--danger)",
-    textColor: "var(--danger)",
+    color: "#DC2626",
+    textColor: "#DC2626",
     bg: "var(--surface-2)",
-    border: "var(--danger)",
+    border: "#DC2626",
     icon: <AlertCircle size={16} strokeWidth={2.2} />,
     description: "Priority mentor intervention required to avoid course deficiency.",
   },
@@ -66,8 +66,17 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
       }}
     >
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
-          <div>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: "0.75rem 1.25rem",
+            marginBottom: "0.5rem",
+          }}
+        >
+          <div style={{ flex: "1 1 200px", minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>
               Risk score
             </h2>
@@ -82,6 +91,8 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
               display: "inline-flex",
               alignItems: "center",
               gap: "0.4rem",
+              flexShrink: 0,
+              whiteSpace: "nowrap",
               padding: "0.3rem 0.75rem",
               borderRadius: "var(--radius-sm)",
               fontSize: "0.8125rem",
@@ -135,13 +146,13 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
           }}
         >
           {/* Segment 1: Low (0-25) */}
-          <div style={{ width: "25%", background: "var(--success)", opacity: 0.25, borderRadius: "5px 0 0 5px" }} />
-          {/* Segment 2: Moderate (25-50) */}
-          <div style={{ width: "25%", background: "var(--warning)", opacity: 0.3, borderLeft: "1px solid var(--surface)" }} />
-          {/* Segment 3: High (50-75) */}
-          <div style={{ width: "25%", background: "var(--primary)", opacity: 0.3, borderLeft: "1px solid var(--surface)" }} />
-          {/* Segment 4: Critical (75-100) */}
-          <div style={{ width: "25%", background: "var(--danger)", opacity: 0.3, borderLeft: "1px solid var(--surface)", borderRadius: "0 5px 5px 0" }} />
+          <div style={{ width: "25%", background: "#10B981", borderRadius: "5px 0 0 5px", borderRight: "2px solid var(--surface)" }} />
+          {/* Segment 2: Moderate (26-50) */}
+          <div style={{ width: "25%", background: "#2563EB", borderRight: "2px solid var(--surface)" }} />
+          {/* Segment 3: High (51-75) */}
+          <div style={{ width: "25%", background: "#F97316", borderRight: "2px solid var(--surface)" }} />
+          {/* Segment 4: Critical (76-100) */}
+          <div style={{ width: "25%", background: "#DC2626", borderRadius: "0 5px 5px 0" }} />
 
           {/* Marker at current score */}
           <div
@@ -177,9 +188,9 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
           }}
         >
           <span>On track (0–25)</span>
-          <span>Check-in (25–50)</span>
-          <span>Support (50–75)</span>
-          <span>Immediate (75–100)</span>
+          <span>Check-in (26–50)</span>
+          <span>Support (51–75)</span>
+          <span>Immediate (76–100)</span>
         </div>
       </div>
     </div>

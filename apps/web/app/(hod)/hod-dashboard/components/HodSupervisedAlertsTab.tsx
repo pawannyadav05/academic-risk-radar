@@ -18,7 +18,7 @@ interface HodSupervisedAlertsTabProps {
 export function HodSupervisedAlertsTab({ alerts, loading, onRefresh }: HodSupervisedAlertsTabProps) {
   const [filter, setFilter] = useState<"all" | "escalated" | "open" | "resolved">("all");
   const [search, setSearch] = useState("");
-  const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
+  const [selectedAlert, setSelectedAlert] = useState<EnrichedAlert | null>(null);
 
   const counts = useMemo(() => {
     let escalated = 0;
@@ -117,6 +117,8 @@ export function HodSupervisedAlertsTab({ alerts, loading, onRefresh }: HodSuperv
       {selectedAlert && (
         <InboxDrawer
           alert={selectedAlert}
+          viewerRole="hod"
+          assignedMentorName={selectedAlert.mentorName || selectedAlert.mentorId}
           onClose={() => setSelectedAlert(null)}
           onLogActionSuccess={() => {
             setSelectedAlert(null);

@@ -61,6 +61,46 @@ test("Risk Scoring Engine — Band Threshold Boundaries", () => {
 
   assert.equal(lowSnap.band, "low", "Perfect metrics should produce 'low' risk band");
   assert.equal(critSnap.band, "critical", "Zero metrics should produce 'critical' risk band");
+
+  // Exact mutually exclusive boundary checks: <=25 (low), 26-50 (moderate), 51-75 (high), >75 (critical)
+  const makeScoreMetrics = (deficit: number) => ({
+    attendanceRate: 1.0 - deficit,
+    assessmentAvg: 1.0 - deficit,
+    missingAssignmentsRatio: deficit,
+    lmsEngagementRatio: 1.0 - deficit,
+    trendDeteriorationSignal: deficit,
+  });
+
+  assert.equal(
+    computeRiskSnapshot("STU_25", makeScoreMetrics(0.25), DEFAULT_MODEL_VERSION).band,
+    "low",
+    "Score of 25 (0.25) must resolve to 'low' (On track)"
+  );
+  assert.equal(
+    computeRiskSnapshot("STU_26", makeScoreMetrics(0.26), DEFAULT_MODEL_VERSION).band,
+    "moderate",
+    "Score of 26 (0.26) must resolve to 'moderate' (Check-in)"
+  );
+  assert.equal(
+    computeRiskSnapshot("STU_50", makeScoreMetrics(0.50), DEFAULT_MODEL_VERSION).band,
+    "moderate",
+    "Score of 50 (0.50) must resolve to 'moderate' (Check-in)"
+  );
+  assert.equal(
+    computeRiskSnapshot("STU_51", makeScoreMetrics(0.51), DEFAULT_MODEL_VERSION).band,
+    "high",
+    "Score of 51 (0.51) must resolve to 'high' (Support)"
+  );
+  assert.equal(
+    computeRiskSnapshot("STU_75", makeScoreMetrics(0.75), DEFAULT_MODEL_VERSION).band,
+    "high",
+    "Score of 75 (0.75) must resolve to 'high' (Support)"
+  );
+  assert.equal(
+    computeRiskSnapshot("STU_76", makeScoreMetrics(0.76), DEFAULT_MODEL_VERSION).band,
+    "critical",
+    "Score of 76 (0.76) must resolve to 'critical' (Immediate)"
+  );
 });
 
 test("Risk Scoring Engine — Preview Model Impact", () => {

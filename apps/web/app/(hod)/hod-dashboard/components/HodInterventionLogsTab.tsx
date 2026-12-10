@@ -54,9 +54,11 @@ export function HodInterventionLogsTab({ interventions, loading }: HodInterventi
   return (
     <div>
       {/* Filters */}
-      <div style={{ display: "flex", gap: "0.75rem", marginBottom: "1rem", flexWrap: "wrap", alignItems: "center" }}>
-        <div>
-          <label htmlFor="mentor-filter-select" className="sr-only">Filter by mentor</label>
+      <div style={{ display: "flex", gap: "1.25rem", marginBottom: "1rem", flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+          <label htmlFor="mentor-filter-select" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--text-muted)" }}>
+            Filter by mentor
+          </label>
           <select
             id="mentor-filter-select"
             value={mentorFilter}
@@ -72,8 +74,10 @@ export function HodInterventionLogsTab({ interventions, loading }: HodInterventi
           </select>
         </div>
 
-        <div>
-          <label htmlFor="outcome-filter-select" className="sr-only">Filter by outcome</label>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+          <label htmlFor="outcome-filter-select" style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--text-muted)" }}>
+            Filter by outcome
+          </label>
           <select
             id="outcome-filter-select"
             value={outcomeFilter}

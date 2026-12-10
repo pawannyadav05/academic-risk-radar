@@ -7,21 +7,19 @@ interface LogoMarkProps {
 
 /**
  * Academic Risk Radar Logo Mark
- * Simple orange rounded square with a clean radar / target crosshair glyph in SVG.
+ * Concentric radar rings with a shaded sweep wedge and target blip.
  */
 export function LogoMark({ size = 32, variant = "primary" }: LogoMarkProps) {
   const isPrimary = variant === "primary";
-  const bg = isPrimary ? "var(--primary)" : "var(--primary-contrast)";
-  const fg = isPrimary ? "var(--primary-contrast)" : "var(--primary)";
-  const radius = Math.round(size * 0.22);
+  const ringColor = isPrimary ? "#D9772B" : "#FFFFFF";
+  const wedgeFill = isPrimary ? "rgba(217, 119, 43, 0.28)" : "rgba(255, 255, 255, 0.26)";
+  const blipColor = isPrimary ? "#E53935" : "#FFFFFF";
 
   return (
     <div
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        borderRadius: `${radius}px`,
-        background: bg,
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -29,27 +27,17 @@ export function LogoMark({ size = 32, variant = "primary" }: LogoMarkProps) {
       }}
       aria-hidden="true"
     >
-      <svg
-        width={Math.round(size * 0.68)}
-        height={Math.round(size * 0.68)}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={fg}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {/* Outer radar ring */}
-        <circle cx="12" cy="12" r="9" strokeWidth="1.75" />
-        {/* Inner radar ring */}
-        <circle cx="12" cy="12" r="5" strokeWidth="1.75" strokeDasharray="3 2" />
-        {/* Radar center pulse / target point */}
-        <circle cx="12" cy="12" r="1.75" fill={fg} stroke="none" />
-        {/* Radar sweep / crosshair tick */}
-        <line x1="12" y1="3" x2="12" y2="7" strokeWidth="2" />
-        <line x1="12" y1="17" x2="12" y2="21" strokeWidth="2" />
-        <line x1="3" y1="12" x2="7" y2="12" strokeWidth="2" />
-        <line x1="17" y1="12" x2="21" y2="12" strokeWidth="2" />
+      <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
+        {/* Shaded radar sweep wedge (12 o'clock to 2 o'clock) */}
+        <path d="M 16 16 L 16 3 A 13 13 0 0 1 27.26 9.5 Z" fill={wedgeFill} />
+        {/* Outer, middle, and inner concentric rings */}
+        <circle cx="16" cy="16" r="13" stroke={ringColor} strokeWidth="2.1" />
+        <circle cx="16" cy="16" r="8.5" stroke={ringColor} strokeWidth="2" />
+        <circle cx="16" cy="16" r="4" stroke={ringColor} strokeWidth="2" />
+        {/* Radar sweep arm */}
+        <line x1="16" y1="16" x2="27.26" y2="9.5" stroke={ringColor} strokeWidth="2" strokeLinecap="round" />
+        {/* Target blip dot */}
+        <circle cx="21.2" cy="9.2" r="2.6" fill={blipColor} />
       </svg>
     </div>
   );

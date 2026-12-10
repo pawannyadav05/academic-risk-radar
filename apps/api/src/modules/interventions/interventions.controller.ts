@@ -84,16 +84,28 @@ export async function createIntervention(req: Request, res: Response) {
       mentorId: { $in: [user.id, effectiveFacultyId] },
     });
 
-    if (!isDirectAlertMentor && !isAssignedMentor && user.role !== "admin") {
+    const isResolvedAlert = alert.status === "acknowledged" || alert.status === "closed";
+    const isSlaBreachedAlert =
+      !isResolvedAlert &&
+      (alert.status === "escalated" || new Date(alert.slaDeadline).getTime() <= Date.now());
+    const isHodEscalationOverride = user.role === "hod" && isSlaBreachedAlert;
+
+    if (!isDirectAlertMentor && !isAssignedMentor && !isHodEscalationOverride && user.role !== "admin") {
       return res.status(403).json({
-        error: "Forbidden: Only the assigned mentor can create interventions for this student",
+        error:
+          user.role === "hod"
+            ? "Forbidden: HoD can only log interventions for unresolved SLA-breached alerts"
+            : "Forbidden: Only the assigned mentor can create interventions for this student",
       });
     }
 
     const effectiveMentorId = effectiveFacultyId;
 
     const now = new Date().toISOString();
-    const sanitizedFollowUp = followUpDate && typeof followUpDate === "string" ? followUpDate : null;
+    const sanitizedFollowUp =
+      followUpDate && typeof followUpDate === "string" && followUpDate.trim()
+        ? followUpDate.trim()
+        : null;
     const intervention = new InterventionModel({
       _id: crypto.randomUUID(),
       alertId: String(alertId),

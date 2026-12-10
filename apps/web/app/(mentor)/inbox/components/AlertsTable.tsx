@@ -2,11 +2,12 @@
 
 import React from "react";
 import { Alert, AlertStatus } from "@academic-risk-radar/shared-types";
-import { ArrowUpDown, CheckCircle, FileText, Clock, AlertTriangle } from "lucide-react";
+import { ArrowUpDown, CheckCircle, Eye, FileText, Clock, AlertTriangle } from "lucide-react";
 
 interface AlertsTableProps {
   alerts: Alert[];
   onRowClick: (alert: Alert) => void;
+  onViewStudent: (alert: Alert, e: React.MouseEvent) => void;
   onAcknowledge: (alertId: string, e: React.MouseEvent) => void;
   onLogActionClick: (alert: Alert, e: React.MouseEvent) => void;
   acknowledgingId: string | null;
@@ -18,6 +19,7 @@ interface AlertsTableProps {
 export function AlertsTable({
   alerts,
   onRowClick,
+  onViewStudent,
   onAcknowledge,
   onLogActionClick,
   acknowledgingId,
@@ -214,6 +216,28 @@ export function AlertsTable({
                 {/* Actions */}
                 <td style={{ padding: "0.875rem 1rem", textAlign: "right", whiteSpace: "nowrap" }}>
                   <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem" }} onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={(e) => onViewStudent(alert, e)}
+                      title="View student attendance and assessment breakdown"
+                      style={{
+                        padding: "0.35rem 0.65rem",
+                        borderRadius: "var(--radius-sm)",
+                        fontSize: "0.8125rem",
+                        fontWeight: 600,
+                        border: "1px solid var(--border)",
+                        background: "var(--surface)",
+                        color: "var(--text)",
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.3rem",
+                      }}
+                    >
+                      <Eye size={13} />
+                      <span>View</span>
+                    </button>
+
                     <button
                       type="button"
                       disabled={isAck || isSaving}

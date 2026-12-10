@@ -15,11 +15,15 @@ export function StatTiles({ attendancePct, cgpa }: StatTilesProps) {
       : "Right at the 75% target";
 
   const isAttendanceDeficit = attendancePct < 75;
-  const attendanceColor = isAttendanceDeficit ? "var(--warning)" : "var(--success)";
-  const attendanceTextColor = isAttendanceDeficit ? "var(--warning-text)" : "var(--success)";
+  const attendanceColor =
+    attendancePct >= 75 ? "#10B981" : attendancePct >= 50 ? "#D49A1F" : "#DC2626";
+  const attendanceTextColor = attendanceColor;
 
-  const numCgpa = parseFloat(cgpa) || 7.4;
+  const parsedCgpa = parseFloat(cgpa);
+  const numCgpa = Number.isFinite(parsedCgpa) ? parsedCgpa : 0;
   const cgpaPct = Math.min(100, Math.max(0, (numCgpa / 10) * 100));
+  const cgpaColor =
+    numCgpa >= 7.5 ? "#10B981" : numCgpa >= 5.0 ? "#D49A1F" : "#DC2626";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -151,7 +155,7 @@ export function StatTiles({ attendancePct, cgpa }: StatTilesProps) {
           </div>
 
           <div style={{ margin: "0.75rem 0 0.5rem", display: "flex", alignItems: "baseline", gap: "0.4rem" }}>
-            <span style={{ fontSize: "2rem", fontWeight: 700, color: "var(--success)", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontSize: "2rem", fontWeight: 700, color: cgpaColor, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
               {cgpa}
             </span>
             <span style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}>
@@ -176,7 +180,7 @@ export function StatTiles({ attendancePct, cgpa }: StatTilesProps) {
               style={{
                 width: `${cgpaPct}%`,
                 height: "100%",
-                background: "var(--success)",
+                background: cgpaColor,
                 borderRadius: "3px",
               }}
             />

@@ -30,6 +30,11 @@ interface StudentSession {
 interface AcademicProfile {
   studentId: string;
   cgpa?: number;
+  upcomingMeeting?: {
+    mentorId: string;
+    mentorName: string;
+    followUpDate: string;
+  } | null;
   attendance?: {
     totalSessions: number;
     attendanceRate: number;
@@ -49,6 +54,13 @@ interface AcademicProfile {
     missingAssignmentsRatio: number;
     lmsEngagementRatio: number;
   };
+}
+
+function classifyRiskScoreBand(score: number): RiskBand {
+  if (score <= 25) return "low";
+  if (score <= 50) return "moderate";
+  if (score <= 75) return "high";
+  return "critical";
 }
 
 export default function StudentRiskPage() {
@@ -121,7 +133,7 @@ export default function StudentRiskPage() {
   const profileName = (profile as { name?: string | null } | null)?.name;
   const sessionName = session?.name && !/^\d+$/.test(session.name.trim()) ? session.name : null;
   const studentName = profileName || sessionName || studentId;
-  const section = session?.sectionIds?.[0] || "SEC-CSE-101";
+  const section = session?.sectionIds?.[0] || "—";
 
   if (!risk) {
     return (
@@ -141,7 +153,7 @@ export default function StudentRiskPage() {
   const cgpa = (profile?.cgpa ?? 7.4).toFixed(2);
   const rawRiskScore = (risk.factors || []).reduce((acc, f) => acc + f.contribution, 0);
   const riskPct = Math.round(rawRiskScore * 100);
-  const band: RiskBand = risk.band;
+  const band: RiskBand = classifyRiskScoreBand(riskPct);
 
   const weakSubjects = (profile?.attendance?.subjectBreakdown || []).filter((s) => s.percentage < 75);
 
@@ -167,6 +179,7 @@ export default function StudentRiskPage() {
         programme="B.Tech (Computer Science & Engineering)"
         section={section}
         computedAt={risk.computedAt}
+        upcomingMeeting={profile?.upcomingMeeting}
       />
 
       {/* Tabs: Standing overview & Factor breakdown */}
@@ -209,17 +222,27 @@ export default function StudentRiskPage() {
             weakSubjects={weakSubjects}
           />
 
-          {/* 5. Subject attendance with 75% target marker and updated copy */}
-          <SubjectAttendanceCard
-            overallPct={attendancePct}
-            subjectBreakdown={profile?.attendance?.subjectBreakdown}
-          />
-
-          {/* 6. Recorded assessments data table with colored chips and horiz scroll */}
-          <AssessmentHistoryTable
-            records={profile?.assessments?.records}
-            assessmentAvgPct={assessmentAvgPct}
-          />
+          {/* 5 & 6. My Courses & Assignment Marks side by side (< 50% width each) */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              gap: "1.25rem",
+              alignItems: "start",
+              marginBottom: "1.5rem",
+            }}
+          >
+            <SubjectAttendanceCard
+              overallPct={attendancePct}
+              cgpa={cgpa}
+              section={section}
+              subjectBreakdown={profile?.attendance?.subjectBreakdown}
+            />
+            <AssessmentHistoryTable
+              records={profile?.assessments?.records}
+              assessmentAvgPct={assessmentAvgPct}
+            />
+          </div>
         </div>
       ) : (
         /* 7. Factor breakdown tab */
