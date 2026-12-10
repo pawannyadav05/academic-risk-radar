@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import mongoose from "mongoose";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../../lib/rate-limit.js";
 import { requireRole } from "../../auth/rbac.middleware.js";
 import {
   AssessmentRecordModel,
@@ -20,7 +20,7 @@ import { getIngestionQueue } from "./queue.js";
 // Module M1: Ingestion & Normalisation (Team Member 3 - Nilesh)
 const router = Router();
 
-const ingestionRateLimiter = rateLimit({
+const ingestionRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
