@@ -17,7 +17,7 @@
 
 import { Request, Response } from "express";
 import mongoose from "mongoose";
-import { RiskSnapshotModel, StudentModel, AlertModel, InterventionModel } from "../../db/schemas.js";
+import { RiskSnapshotModel, StudentModel, AlertModel, InterventionModel, UserModel } from "../../db/schemas.js";
 
 /**
  * GET /api/v1/analytics/department/:id
@@ -57,17 +57,27 @@ export async function getDepartmentAnalytics(req: Request, res: Response) {
       });
     }
 
-    // Find all students in this department (students whose sectionIds belong to this department)
-    // For department scoping, we match students that have a sectionId starting with the departmentId.
-    // departmentId has been validated above to contain only safe characters (no regex metacharacters).
+    // Find all students in this department via UserModel.departmentId or sectionId prefix
     const escapedDeptId = departmentId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const students = await StudentModel.find({
-      sectionIds: { $regex: new RegExp(`^${escapedDeptId}`, "i") },
-    }).lean();
+    const [deptUsers, prefixStudents] = await Promise.all([
+      UserModel.find({ role: "student", departmentId: { $eq: departmentId } })
+        .select("_id identityId")
+        .lean(),
+      StudentModel.find({
+        sectionIds: { $regex: new RegExp(`^${escapedDeptId}`, "i") },
+      })
+        .select("_id")
+        .lean(),
+    ]);
 
-    // Fallback: if no students found via sectionId prefix, try finding all students
-    // (in a real system, departments/sections would have a proper mapping collection)
-    const studentIds = students.map((s) => s._id);
+    const studentIdSet = new Set<string>();
+    for (const u of deptUsers) {
+      studentIdSet.add(u.identityId || u._id);
+    }
+    for (const s of prefixStudents) {
+      studentIdSet.add(s._id);
+    }
+    const studentIds = Array.from(studentIdSet);
 
     if (studentIds.length === 0) {
       return res.status(200).json({
@@ -251,15 +261,17 @@ export async function getInstitutionAnalytics(req: Request, res: Response) {
           bandCounts[band]++;
         }
       }
-      return { departmentId: deptId, name: `Department ${deptId}`, bandCounts };
+      return { departmentId: deptId, name: `Section ${deptId}`, bandCounts };
     });
 
     // Intervention success rate: ratio of "improved" outcomes to total recorded outcomes
-    const [totalOutcomes, improvedOutcomes] = await Promise.all([
+    const [totalInterventions, totalOutcomes, improvedOutcomes] = await Promise.all([
+      InterventionModel.countDocuments({ status: { $ne: "withdrawn" } }),
       InterventionModel.countDocuments({ outcome: { $ne: null } }),
       InterventionModel.countDocuments({ outcome: "improved" }),
     ]);
-    const interventionSuccessRate = totalOutcomes > 0 ? Math.round((improvedOutcomes / totalOutcomes) * 100) / 100 : 0;
+    const interventionSuccessRate =
+      totalOutcomes > 0 ? Math.round((improvedOutcomes / totalOutcomes) * 100) / 100 : null;
 
     // Weekly trends (last 4 weeks)
     const fourWeeksAgo = new Date();
@@ -308,6 +320,8 @@ export async function getInstitutionAnalytics(req: Request, res: Response) {
       bandDistribution,
       departmentComparison,
       interventionSuccessRate,
+      totalInterventions,
+      totalOutcomes,
       weeklyTrends,
     });
   } catch (err) {

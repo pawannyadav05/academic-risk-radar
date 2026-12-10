@@ -449,6 +449,11 @@ export async function importSectionAcademicData(req: Request, res: Response) {
                 isOverdue: false,
               });
             }
+          } else if (snapshot.band === "low") {
+            await AlertModel.updateMany(
+              { studentId: sid, status: { $in: ["open", "escalated"] } },
+              { $set: { status: "closed", isOverdue: false } }
+            );
           }
         }
       } catch (syncErr: unknown) {

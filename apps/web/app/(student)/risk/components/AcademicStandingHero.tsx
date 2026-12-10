@@ -65,7 +65,7 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
           <div>
             <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "var(--text)" }}>
-              Academic standing
+              Risk score
             </h2>
             <p style={{ margin: "0.2rem 0 0", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
               {current.description}
@@ -108,6 +108,9 @@ export function AcademicStandingHero({ score, band }: AcademicStandingHeroProps)
           </span>
           <span style={{ fontSize: "1.125rem", fontWeight: 500, color: "var(--text-muted)" }}>
             / 100
+          </span>
+          <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginLeft: "0.5rem" }}>
+            Lower is better
           </span>
         </div>
       </div>

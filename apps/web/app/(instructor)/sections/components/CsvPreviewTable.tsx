@@ -6,12 +6,14 @@ interface CsvPreviewTableProps {
   csvContent: string;
   selectedSubject: string;
   importSource: "attendance" | "assessment";
+  onCellChange?: (rowIndex: number, header: string, newValue: string) => void;
 }
 
 export function CsvPreviewTable({
   csvContent,
   selectedSubject,
   importSource,
+  onCellChange,
 }: CsvPreviewTableProps) {
   const { headers, previewRows, totalRows, validCount, issueCount } = useMemo(() => {
     return parseCsvRows(csvContent, selectedSubject, importSource);
@@ -66,7 +68,9 @@ export function CsvPreviewTable({
             marginBottom: "0.75rem",
           }}
         >
-          Some rows contain format warnings. You may still submit; server-side validation will verify student enrollment and mapping.
+          {validCount === 0
+            ? "No valid rows to submit. Fix the highlighted cells below or upload a corrected CSV."
+            : "Some rows contain format warnings. Fix the highlighted cells below before submitting."}
         </div>
       )}
 
@@ -106,8 +110,29 @@ export function CsvPreviewTable({
                     {row.index}
                   </td>
                   {headers.map((h) => (
-                    <td key={h} style={{ padding: "0.5rem 0.65rem", fontVariantNumeric: "tabular-nums" }}>
-                      {row.raw[h] || "—"}
+                    <td key={h} style={{ padding: "0.35rem 0.5rem", fontVariantNumeric: "tabular-nums" }}>
+                      {onCellChange ? (
+                        <input
+                          type="text"
+                          value={row.raw[h] || ""}
+                          onChange={(e) => onCellChange(row.index, h, e.target.value)}
+                          aria-label={`Row ${row.index} ${h}`}
+                          style={{
+                            width: "100%",
+                            minWidth: "70px",
+                            padding: "0.25rem 0.4rem",
+                            fontSize: "0.75rem",
+                            fontFamily: "inherit",
+                            fontVariantNumeric: "tabular-nums",
+                            color: "var(--text)",
+                            background: "var(--surface)",
+                            border: "1px solid var(--border)",
+                            borderRadius: "4px",
+                          }}
+                        />
+                      ) : (
+                        row.raw[h] || "—"
+                      )}
                     </td>
                   ))}
                   <td style={{ padding: "0.5rem 0.65rem" }}>

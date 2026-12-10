@@ -6,6 +6,7 @@ interface SubmitActionBarProps {
   importSource: "attendance" | "assessment";
   selectedSubject: string;
   rowCount: number;
+  validCount?: number;
   uploading: boolean;
   isRectify: boolean;
   onSubmit: () => void;
@@ -15,6 +16,7 @@ export function SubmitActionBar({
   importSource,
   selectedSubject,
   rowCount,
+  validCount,
   uploading,
   isRectify,
   onSubmit,
@@ -22,10 +24,12 @@ export function SubmitActionBar({
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const hasData = rowCount > 0;
-  const summaryText = `${importSource === "attendance" ? "Attendance" : "Assessment"} for ${selectedSubject} · ${rowCount} ${rowCount === 1 ? "row" : "rows"}`;
+  const hasValidRows = validCount === undefined ? hasData : validCount > 0;
+  const canSubmit = hasData && hasValidRows && !uploading;
+  const summaryText = `${importSource === "attendance" ? "Attendance" : "Assessment"} for ${selectedSubject} · ${validCount ?? rowCount} of ${rowCount} ${rowCount === 1 ? "row" : "rows"} valid`;
 
   const handleButtonClick = () => {
-    if (!hasData || uploading) return;
+    if (!canSubmit) return;
     if (isRectify) {
       setShowConfirmModal(true);
     } else {
@@ -73,17 +77,17 @@ export function SubmitActionBar({
         <button
           type="button"
           onClick={handleButtonClick}
-          disabled={!hasData || uploading}
-          title={!hasData ? "Add CSV records to enable submission" : undefined}
+          disabled={!canSubmit}
+          title={!hasData ? "Add CSV records to enable submission" : !hasValidRows ? "Fix invalid rows before submitting" : undefined}
           style={{
-            background: !hasData ? "var(--surface-2)" : isRectify ? "var(--danger)" : "var(--primary)",
-            color: !hasData ? "var(--text-muted)" : "var(--primary-contrast)",
-            border: !hasData ? "1px solid var(--border)" : "none",
+            background: !canSubmit ? "var(--surface-2)" : isRectify ? "var(--danger)" : "var(--primary)",
+            color: !canSubmit ? "var(--text-muted)" : "var(--primary-contrast)",
+            border: !canSubmit ? "1px solid var(--border)" : "none",
             borderRadius: "var(--radius-sm)",
             padding: "0.6rem 1.4rem",
             fontSize: "0.875rem",
             fontWeight: 600,
-            cursor: !hasData || uploading ? "not-allowed" : "pointer",
+            cursor: !canSubmit ? "not-allowed" : "pointer",
             display: "inline-flex",
             alignItems: "center",
             gap: "0.5rem",

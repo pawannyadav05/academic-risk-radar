@@ -7,25 +7,13 @@ import { HodAlertRow } from "./HodAlertRow";
 import { HodAlertFilterBar } from "./HodAlertFilterBar";
 import { InboxDrawer } from "@/app/(mentor)/inbox/components/InboxDrawer";
 
+type EnrichedAlert = Alert & { studentName?: string | null; mentorName?: string | null };
+
 interface HodSupervisedAlertsTabProps {
-  alerts: Alert[];
+  alerts: EnrichedAlert[];
   loading: boolean;
   onRefresh: () => void;
 }
-
-const STUDENT_NAMES: Record<string, string> = {
-  "12409921": "Aarav Patel",
-  "12409922": "Rahul Sharma",
-  "12409923": "Priya Nair",
-  "12409924": "Rohan Gupta",
-  "12409925": "Ananya Sen",
-};
-
-const MENTOR_NAMES: Record<string, string> = {
-  "HOD-001": "Dr. Amit Verma (HoD)",
-  "INS-001": "Prof. Rajesh Iyer",
-  "MTR-001": "Dr. Sanjay Roy",
-};
 
 export function HodSupervisedAlertsTab({ alerts, loading, onRefresh }: HodSupervisedAlertsTabProps) {
   const [filter, setFilter] = useState<"all" | "escalated" | "open" | "resolved">("all");
@@ -61,8 +49,8 @@ export function HodSupervisedAlertsTab({ alerts, loading, onRefresh }: HodSuperv
       .filter((a) => {
         if (!search.trim()) return true;
         const q = search.toLowerCase();
-        const sName = (STUDENT_NAMES[a.studentId] || "").toLowerCase();
-        const mName = (MENTOR_NAMES[a.mentorId] || a.mentorId).toLowerCase();
+        const sName = (a.studentName || "").toLowerCase();
+        const mName = (a.mentorName || a.mentorId).toLowerCase();
         return a.studentId.includes(q) || a._id.toLowerCase().includes(q) || sName.includes(q) || mName.includes(q);
       })
       .sort((a, b) => {
@@ -116,8 +104,8 @@ export function HodSupervisedAlertsTab({ alerts, loading, onRefresh }: HodSuperv
                 <HodAlertRow
                   key={a._id}
                   alert={a}
-                  studentName={STUDENT_NAMES[a.studentId] || "Enrolled Student"}
-                  mentorName={MENTOR_NAMES[a.mentorId] || a.mentorId}
+                  studentName={a.studentName || a.studentId}
+                  mentorName={a.mentorName || a.mentorId}
                   onView={(alt) => setSelectedAlert(alt)}
                 />
               ))}

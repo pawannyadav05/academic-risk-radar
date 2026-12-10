@@ -16,13 +16,16 @@ export function ProfileStrip({
   computedAt,
 }: ProfileStripProps) {
   const displayName = name && name !== "Student" ? name : enrolmentId;
-  const initials = displayName
-    .split(/\s+/)
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "ST";
+  const isNumericOnly = /^\d+$/.test(displayName.trim());
+  const initials = isNumericOnly
+    ? "ST"
+    : displayName
+        .split(/\s+/)
+        .map((w) => w[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join("")
+        .toUpperCase() || "ST";
 
   const formattedDate = computedAt
     ? new Date(computedAt).toLocaleDateString("en-IN", {

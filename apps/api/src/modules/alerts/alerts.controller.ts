@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
-import { AlertModel, RiskSnapshotModel, UserModel } from "../../db/schemas.js";
+import { AlertModel, RiskSnapshotModel, StudentModel, UserModel } from "../../db/schemas.js";
 import {
   generateOrUpdateAlertForSnapshot,
   sanitizeId,
@@ -139,8 +139,35 @@ export async function listAlerts(req: Request, res: Response) {
       AlertModel.countDocuments(filter),
     ]);
 
+    const studentIds = Array.from(new Set(alerts.map((a) => a.studentId).filter(Boolean)));
+    const mentorIds = Array.from(new Set(alerts.map((a) => a.mentorId).filter(Boolean)));
+
+    const [students, mentors] = await Promise.all([
+      studentIds.length > 0
+        ? StudentModel.find({ _id: { $in: studentIds } }).select("_id name").lean()
+        : Promise.resolve([]),
+      mentorIds.length > 0
+        ? UserModel.find({ $or: [{ _id: { $in: mentorIds } }, { identityId: { $in: mentorIds } }] })
+            .select("_id identityId name")
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    const studentNameMap = new Map(students.map((s) => [s._id, s.name]));
+    const mentorNameMap = new Map<string, string>();
+    for (const m of mentors) {
+      mentorNameMap.set(m._id, m.name);
+      if (m.identityId) mentorNameMap.set(m.identityId, m.name);
+    }
+
+    const enrichedAlerts = alerts.map((a) => ({
+      ...a,
+      studentName: studentNameMap.get(a.studentId) || null,
+      mentorName: mentorNameMap.get(a.mentorId) || null,
+    }));
+
     return res.status(200).json({
-      alerts,
+      alerts: enrichedAlerts,
       totalCount,
       page,
       limit,

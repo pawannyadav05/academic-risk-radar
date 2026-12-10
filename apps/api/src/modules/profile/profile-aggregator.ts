@@ -14,6 +14,7 @@ import {
 
 export interface StudentProfileSummary {
   studentId: string;
+  name?: string | null;
   cgpa?: number;
   attendance: {
     totalSessions: number;
@@ -231,6 +232,7 @@ export async function getStudentConsolidatedProfile(
 
   return {
     ...summary,
+    name: student?.name ?? null,
     cgpa: (student as any)?.cgpa ?? 7.4,
   };
 }
