@@ -433,3 +433,98 @@ export async function getSectionAnalytics(req: Request, res: Response) {
     return res.status(500).json({ error: "Internal server error" });
   }
 }
+
+const BAND_SEVERITY_ORDER: Record<string, number> = {
+  critical: 4,
+  high: 3,
+  moderate: 2,
+  low: 1,
+};
+
+/**
+ * GET /api/v1/sections/:id/students
+ * Return per-student roster with latest risk band and key factors for a section.
+ */
+export async function getSectionStudents(req: Request, res: Response) {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({ error: "Unauthorized: Missing user authentication" });
+    }
+
+    const sectionId = req.params.id;
+    if (!sectionId || typeof sectionId !== "string" || !/^[a-zA-Z0-9._-]+$/.test(sectionId)) {
+      return res.status(400).json({ error: "Validation error: Invalid section ID format" });
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({
+        sectionId,
+        totalStudents: 0,
+        students: [],
+      });
+    }
+
+    const students = await StudentModel.find({ sectionIds: { $eq: sectionId } }).lean();
+    if (students.length === 0) {
+      return res.status(200).json({
+        sectionId,
+        totalStudents: 0,
+        students: [],
+      });
+    }
+
+    const studentIds = students.map((s) => s._id);
+    const latestSnapshots = await RiskSnapshotModel.aggregate([
+      { $match: { studentId: { $in: studentIds } } },
+      { $sort: { studentId: 1, computedAt: -1 } },
+      {
+        $group: {
+          _id: "$studentId",
+          band: { $first: "$band" },
+          computedAt: { $first: "$computedAt" },
+          factors: { $first: "$factors" },
+        },
+      },
+    ]);
+
+    const snapshotByStudent = new Map<
+      string,
+      { band?: string; computedAt?: string; factors?: Array<{ name: string; value: number; weight: number; contribution: number }> }
+    >();
+    for (const snap of latestSnapshots) {
+      snapshotByStudent.set(snap._id, snap);
+    }
+
+    const roster = students.map((student) => {
+      const snap = snapshotByStudent.get(student._id);
+      const attendanceFactor = snap?.factors?.find((f) => f.name === "attendance_deficit");
+      return {
+        studentId: student._id,
+        name: student.name,
+        enrolmentId: student.enrolmentId,
+        programme: student.programme,
+        cgpa: student.cgpa ?? null,
+        band: snap?.band ?? null,
+        attendanceDeficit: attendanceFactor ? attendanceFactor.value : null,
+        computedAt: snap?.computedAt ?? null,
+        factors: snap?.factors ?? [],
+      };
+    });
+
+    roster.sort((a, b) => {
+      const sevDiff = (BAND_SEVERITY_ORDER[b.band ?? ""] ?? 0) - (BAND_SEVERITY_ORDER[a.band ?? ""] ?? 0);
+      if (sevDiff !== 0) return sevDiff;
+      return a.name.localeCompare(b.name);
+    });
+
+    return res.status(200).json({
+      sectionId,
+      totalStudents: roster.length,
+      students: roster,
+    });
+  } catch (err) {
+    console.error("Error fetching section students:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+}

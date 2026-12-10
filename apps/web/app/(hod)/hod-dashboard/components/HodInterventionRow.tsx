@@ -24,7 +24,7 @@ export function HodInterventionRow({ intervention, mentorName, studentName }: Ho
     outcomeColor = "var(--success)";
   } else if (intervention.outcome === "stable" || intervention.outcome === "no_change") {
     outcomeLabel = "No change";
-    outcomeColor = "var(--warning)";
+    outcomeColor = "var(--warning-text)";
   } else if (intervention.outcome === "worsened" || intervention.outcome === "needs_further_action") {
     outcomeLabel = "Needs further action";
     outcomeColor = "var(--danger)";
@@ -75,7 +75,7 @@ export function HodInterventionRow({ intervention, mentorName, studentName }: Ho
             <button
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              style={{ background: "transparent", border: "none", color: "var(--primary)", cursor: "pointer", padding: 0, display: "inline-flex" }}
+              style={{ background: "transparent", border: "none", color: "var(--primary-text)", cursor: "pointer", padding: 0, display: "inline-flex" }}
             >
               {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
             </button>

@@ -39,7 +39,7 @@ export function StudentRiskEmpty({ onRefresh, studentName, enrolmentId }: Studen
             height: "48px",
             borderRadius: "var(--radius-sm)",
             background: "var(--surface-2)",
-            color: "var(--primary)",
+            color: "var(--primary-text)",
             marginBottom: "1.25rem",
           }}
         >

@@ -182,7 +182,7 @@ export function NewTermWizard({ isOpen, onClose, onSuccess }: NewTermWizardProps
                     fontSize: "0.6875rem",
                     fontWeight: 700,
                     background: isCurrent ? "var(--accent)" : isCompleted ? "var(--steady)" : "var(--border)",
-                    color: isCurrent || isCompleted ? "var(--primary-contrast)" : "var(--text-muted)",
+                    color: isCurrent || isCompleted ? "var(--accent-contrast)" : "var(--text)",
                   }}
                 >
                   {isCompleted ? <Check size={12} strokeWidth={3} /> : s.num}

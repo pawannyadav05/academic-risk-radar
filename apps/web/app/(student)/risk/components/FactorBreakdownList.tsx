@@ -85,6 +85,12 @@ export function FactorBreakdownList({
               : factor.contribution >= 0.04
               ? "var(--warning)"
               : "var(--success)";
+          const ptsTextColor =
+            factor.contribution >= 0.08
+              ? "var(--danger)"
+              : factor.contribution >= 0.04
+              ? "var(--warning-text)"
+              : "var(--success)";
 
           return (
             <div
@@ -107,7 +113,7 @@ export function FactorBreakdownList({
                         style={{
                           fontSize: "0.6875rem",
                           fontWeight: 600,
-                          color: "var(--primary)",
+                          color: "var(--primary-text)",
                           background: "var(--surface)",
                           padding: "0.15rem 0.5rem",
                           borderRadius: "var(--radius-sm)",
@@ -124,7 +130,7 @@ export function FactorBreakdownList({
                 </div>
 
                 <div style={{ textAlign: "right", flexShrink: 0 }}>
-                  <div style={{ fontSize: "1rem", fontWeight: 700, color: barColor, fontVariantNumeric: "tabular-nums" }}>
+                  <div style={{ fontSize: "1rem", fontWeight: 700, color: ptsTextColor, fontVariantNumeric: "tabular-nums" }}>
                     +{(factor.contribution * 100).toFixed(1)} pts
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>

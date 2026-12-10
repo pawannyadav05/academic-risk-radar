@@ -172,7 +172,7 @@ export function ConnectorIngestionCard({
           >
             Load sample CSV
           </button>
-          <span style={{ color: "var(--border)" }}>•</span>
+          <span aria-hidden="true" style={{ color: "var(--text-muted)" }}>•</span>
           <button
             type="button"
             onClick={handleDownloadTemplate}

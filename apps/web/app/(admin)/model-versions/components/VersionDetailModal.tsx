@@ -72,7 +72,7 @@ export function VersionDetailModal({ version, onClose }: VersionDetailModalProps
             {Object.entries(weights).map(([k, w]) => (
               <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8125rem", borderBottom: "1px solid var(--surface-2)", paddingBottom: "0.25rem" }}>
                 <span style={{ color: "var(--text)" }}>{k.replace(/_/g, " ")}</span>
-                <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "var(--primary)" }}>
+                <span style={{ fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "var(--primary-text)" }}>
                   {Math.round(w * 100)}%
                 </span>
               </div>

@@ -19,7 +19,8 @@ function SubmitButton() {
         alignItems: "center",
         justifyContent: "center",
         gap: "0.5rem",
-        background: pending ? "var(--text-muted)" : "var(--primary)",
+        background: "var(--primary)",
+        opacity: pending ? 0.72 : 1,
         color: "var(--primary-contrast)",
         borderRadius: "var(--radius-md)",
         fontSize: "0.9375rem",
@@ -52,7 +53,8 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   return (
-    <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+    <>
+      <form action={formAction} style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
       {returnUrl && <input type="hidden" name="returnUrl" value={returnUrl} />}
 
       {/* Field 1: Identifier */}
@@ -190,11 +192,12 @@ export function LoginForm({ returnUrl }: { returnUrl?: string }) {
       )}
 
       <SubmitButton />
+      </form>
 
       <ForgotPasswordModal
         isOpen={showForgotPassword}
         onClose={() => setShowForgotPassword(false)}
       />
-    </form>
+    </>
   );
 }

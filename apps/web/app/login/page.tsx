@@ -96,7 +96,7 @@ export default function LoginPage({
             <div style={{ fontSize: "1.125rem", fontWeight: 700, letterSpacing: "-0.01em" }}>
               Academic Risk Radar
             </div>
-            <div style={{ fontSize: "0.75rem", opacity: 0.85, letterSpacing: "0.04em", textTransform: "uppercase" }}>
+            <div style={{ fontSize: "0.75rem", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase" }}>
               Early warning platform
             </div>
           </div>
@@ -133,7 +133,7 @@ export default function LoginPage({
               </div>
               <div>
                 <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Early alerts</div>
-                <div style={{ fontSize: "0.8125rem", opacity: 0.88, lineHeight: 1.4 }}>
+                <div style={{ fontSize: "0.8125rem", lineHeight: 1.4 }}>
                   Automatic attendance & assessment risk triage before mid-term evaluations.
                 </div>
               </div>
@@ -154,7 +154,7 @@ export default function LoginPage({
               </div>
               <div>
                 <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Mentor follow-ups</div>
-                <div style={{ fontSize: "0.8125rem", opacity: 0.88, lineHeight: 1.4 }}>
+                <div style={{ fontSize: "0.8125rem", lineHeight: 1.4 }}>
                   Structured intervention logs and 48-hour SLA escalation monitoring.
                 </div>
               </div>
@@ -175,7 +175,7 @@ export default function LoginPage({
               </div>
               <div>
                 <div style={{ fontWeight: 600, fontSize: "0.9375rem" }}>Clear progress view</div>
-                <div style={{ fontSize: "0.8125rem", opacity: 0.88, lineHeight: 1.4 }}>
+                <div style={{ fontSize: "0.8125rem", lineHeight: 1.4 }}>
                   Transparent, calm academic standing and progress tracking for students.
                 </div>
               </div>
@@ -184,7 +184,7 @@ export default function LoginPage({
         </div>
 
         {/* Footer info in left panel */}
-        <div style={{ position: "relative", zIndex: 2, fontSize: "0.75rem", opacity: 0.75 }}>
+        <div style={{ position: "relative", zIndex: 2, fontSize: "0.75rem" }}>
           Institutional Early-Warning & Mentoring Platform · Academic Year 2025–26
         </div>
       </div>

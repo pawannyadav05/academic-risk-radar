@@ -78,7 +78,7 @@ export function ConfirmDialog({
         }}
       >
         <div style={{ display: "flex", alignItems: "flex-start", gap: "0.75rem", marginBottom: "0.85rem" }}>
-          <div style={{ color: isDanger ? "var(--danger)" : "var(--primary)", marginTop: "2px", flexShrink: 0 }}>
+          <div style={{ color: isDanger ? "var(--danger)" : "var(--primary-text)", marginTop: "2px", flexShrink: 0 }}>
             {isDanger ? <AlertTriangle size={22} /> : <AlertCircle size={22} />}
           </div>
           <div>
@@ -121,7 +121,7 @@ export function ConfirmDialog({
               padding: "0.45rem 1.1rem",
               fontSize: "0.8125rem",
               fontWeight: 600,
-              color: "var(--surface)",
+              color: isDanger ? "var(--danger-contrast)" : "var(--primary-contrast)",
               cursor: isLoading ? "not-allowed" : "pointer",
               opacity: isLoading ? 0.7 : 1,
             }}

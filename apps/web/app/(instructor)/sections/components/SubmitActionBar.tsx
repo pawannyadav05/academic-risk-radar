@@ -81,7 +81,7 @@ export function SubmitActionBar({
           title={!hasData ? "Add CSV records to enable submission" : !hasValidRows ? "Fix invalid rows before submitting" : undefined}
           style={{
             background: !canSubmit ? "var(--surface-2)" : isRectify ? "var(--danger)" : "var(--primary)",
-            color: !canSubmit ? "var(--text-muted)" : "var(--primary-contrast)",
+            color: !canSubmit ? "var(--text-muted)" : isRectify ? "var(--danger-contrast)" : "var(--primary-contrast)",
             border: !canSubmit ? "1px solid var(--border)" : "none",
             borderRadius: "var(--radius-sm)",
             padding: "0.6rem 1.4rem",

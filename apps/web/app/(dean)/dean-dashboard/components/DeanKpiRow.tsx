@@ -68,7 +68,7 @@ export function DeanKpiRow({
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1.25rem", marginBottom: "2rem" }}>
       {/* Tile 1: Total Enrolled */}
       <div style={cardStyle}>
-        <div style={{ background: "var(--surface-2)", padding: "0.85rem", borderRadius: "var(--radius-sm)", color: "var(--primary)", flexShrink: 0 }}>
+        <div style={{ background: "var(--surface-2)", padding: "0.85rem", borderRadius: "var(--radius-sm)", color: "var(--primary-text)", flexShrink: 0 }}>
           <Users size={22} />
         </div>
         <div>

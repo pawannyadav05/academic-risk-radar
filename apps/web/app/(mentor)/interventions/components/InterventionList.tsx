@@ -14,7 +14,7 @@ interface Props {
 
 const OUTCOME_BADGES: Record<string, { label: string; color: string }> = {
   improved: { label: "Improved", color: "var(--success)" },
-  no_change: { label: "No Change", color: "var(--warning)" },
+  no_change: { label: "No Change", color: "var(--warning-text)" },
   deteriorated: { label: "Deteriorated", color: "var(--danger)" },
   inconclusive: { label: "Inconclusive", color: "var(--text-muted)" },
 };
@@ -79,7 +79,7 @@ export default function InterventionList({ interventions, onOpenOutcomeModal, on
                     <td style={{ padding: "0.875rem 1rem", verticalAlign: "top" }}>
                       <div style={{ color: "var(--text)", fontWeight: 600 }}>{item.action}</div>
                       <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "0.2rem" }}>
-                        Alert: <span style={{ fontFamily: "monospace", color: "var(--primary)" }}>{item.alertId}</span>
+                        Alert: <span style={{ fontFamily: "monospace", color: "var(--primary-text)" }}>{item.alertId}</span>
                       </div>
                     </td>
                     <td style={{ padding: "0.875rem 1rem", color: "var(--text-muted)", verticalAlign: "top", maxWidth: "260px" }}>
@@ -88,7 +88,7 @@ export default function InterventionList({ interventions, onOpenOutcomeModal, on
                     <td style={{ padding: "0.875rem 1rem", color: "var(--text-muted)", verticalAlign: "top", whiteSpace: "nowrap" }}>
                       {item.followUpDate ? (
                         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.75rem" }}>
-                          <Calendar size={13} style={{ color: "var(--primary)" }} />
+                          <Calendar size={13} style={{ color: "var(--primary-text)" }} />
                           {new Date(item.followUpDate).toLocaleDateString()}
                         </span>
                       ) : (
@@ -107,7 +107,7 @@ export default function InterventionList({ interventions, onOpenOutcomeModal, on
                         </div>
                       ) : (
                         <div style={{ display: "inline-flex", flexDirection: "column", gap: "0.25rem" }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.25rem 0.6rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem", fontWeight: 600, color: "var(--warning)", background: "var(--surface-2)", border: "1px solid var(--warning)" }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.25rem 0.6rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem", fontWeight: 600, color: "var(--warning-text)", background: "var(--surface-2)", border: "1px solid var(--warning)" }}>
                             <Clock size={12} /> Pending
                           </span>
                           <span style={{ fontSize: "0.6875rem", color: "var(--text-muted)" }}>
@@ -120,7 +120,7 @@ export default function InterventionList({ interventions, onOpenOutcomeModal, on
                       <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
                         <button
                           onClick={() => onOpenOutcomeModal(item)}
-                          style={{ background: "var(--surface-2)", border: "1px solid var(--primary)", color: "var(--primary)", padding: "0.35rem 0.65rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem", cursor: "pointer", fontWeight: 500 }}
+                          style={{ background: "var(--surface-2)", border: "1px solid var(--primary)", color: "var(--primary-text)", padding: "0.35rem 0.65rem", borderRadius: "var(--radius-sm)", fontSize: "0.75rem", cursor: "pointer", fontWeight: 500 }}
                         >
                           Outcome
                         </button>

@@ -28,7 +28,7 @@ export function DeanDepartmentComparisonTable({ data }: DeanDepartmentComparison
             <tr key={row.dept} style={{ borderBottom: "1px solid var(--border)", color: "var(--text)" }}>
               <td style={{ padding: "0.6rem 0.75rem", fontWeight: 600 }}>{row.dept}</td>
               <td style={{ padding: "0.6rem 0.75rem", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.total}</td>
-              <td style={{ padding: "0.6rem 0.75rem", textAlign: "right", fontVariantNumeric: "tabular-nums", color: row.atRisk > 0 ? "var(--primary)" : "var(--text)" }}>
+              <td style={{ padding: "0.6rem 0.75rem", textAlign: "right", fontVariantNumeric: "tabular-nums", color: row.atRisk > 0 ? "var(--primary-text)" : "var(--text)" }}>
                 {row.atRisk}
               </td>
               <td style={{ padding: "0.6rem 0.75rem", textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>

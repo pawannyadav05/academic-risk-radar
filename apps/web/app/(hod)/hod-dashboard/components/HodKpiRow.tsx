@@ -60,7 +60,7 @@ export function HodKpiRow({
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "1.25rem", marginBottom: "2rem" }}>
       {/* Tile 1: Total Students */}
       <div style={cardStyle}>
-        <div style={{ background: "var(--surface-2)", padding: "0.85rem", borderRadius: "var(--radius-sm)", color: "var(--primary)", flexShrink: 0 }}>
+        <div style={{ background: "var(--surface-2)", padding: "0.85rem", borderRadius: "var(--radius-sm)", color: "var(--primary-text)", flexShrink: 0 }}>
           <Users size={22} />
         </div>
         <div>
@@ -95,12 +95,12 @@ export function HodKpiRow({
         style={cardStyle}
         title="Alerts exceeding the 48h SLA deadline. (Open alert count is shown on the Supervised alerts tab)"
       >
-        <div style={{ background: "var(--surface-2)", padding: "0.85rem", borderRadius: "var(--radius-sm)", color: "var(--warning)", flexShrink: 0 }}>
+        <div style={{ background: "var(--surface-2)", padding: "0.85rem", borderRadius: "var(--radius-sm)", color: "var(--warning-text)", flexShrink: 0 }}>
           <ShieldAlert size={22} />
         </div>
         <div>
           <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.8125rem", fontWeight: 500 }}>Escalated alerts (SLA breached)</p>
-          <h2 style={{ margin: "0.15rem 0 0", fontSize: "1.6rem", fontWeight: 700, color: "var(--warning)", fontVariantNumeric: "tabular-nums" }}>
+          <h2 style={{ margin: "0.15rem 0 0", fontSize: "1.6rem", fontWeight: 700, color: "var(--warning-text)", fontVariantNumeric: "tabular-nums" }}>
             {escalatedDisplay}
           </h2>
           <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block", marginTop: "0.1rem" }}>
