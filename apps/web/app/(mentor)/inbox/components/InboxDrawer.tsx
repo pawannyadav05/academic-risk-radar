@@ -8,6 +8,18 @@ interface InboxDrawerProps {
   alert: Alert | null;
   onClose: () => void;
   onLogActionSuccess: (alertId: string, intervention: any) => void;
+  viewerRole?: "mentor" | "hod";
+  assignedMentorName?: string | null;
+}
+
+interface LoggedInterventionItem {
+  _id: string;
+  mentorId: string;
+  mentorName?: string | null;
+  action: string;
+  notes: string;
+  followUpDate?: string | null;
+  createdAt: string;
 }
 
 interface StudentExtra {
@@ -27,9 +39,17 @@ const ACTION_OPTIONS = [
   { value: "other", label: "Other mentoring action" },
 ];
 
-export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerProps) {
+export function InboxDrawer({
+  alert,
+  onClose,
+  onLogActionSuccess,
+  viewerRole = "mentor",
+  assignedMentorName,
+}: InboxDrawerProps) {
   const [studentData, setStudentData] = useState<StudentExtra | null>(null);
   const [loadingExtra, setLoadingExtra] = useState(false);
+  const [loggedInterventions, setLoggedInterventions] = useState<LoggedInterventionItem[]>([]);
+  const [loadingInterventions, setLoadingInterventions] = useState(false);
 
   // Form states
   const [actionType, setActionType] = useState("academic_counselling");
@@ -93,6 +113,22 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
     }
 
     fetchStudentExtra();
+
+    setLoadingInterventions(true);
+    fetch(`/api/v1/interventions?alertId=${encodeURIComponent(alert._id)}&limit=10`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : { interventions: [] }))
+      .then((data) => {
+        if (!isCancelled) {
+          setLoggedInterventions(Array.isArray(data.interventions) ? data.interventions : []);
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) setLoggedInterventions([]);
+      })
+      .finally(() => {
+        if (!isCancelled) setLoadingInterventions(false);
+      });
+
     return () => {
       isCancelled = true;
     };
@@ -277,7 +313,7 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
               <div>
                 <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block" }}>Student Name</span>
                 <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text)" }}>
-                  {studentData?.name || "Rahul Sharma"}
+                  {loadingExtra ? "Loading..." : studentData?.name || `Student ${alert.studentId}`}
                 </span>
               </div>
               <div>
@@ -289,13 +325,19 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
               <div>
                 <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block" }}>Standing Score</span>
                 <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--primary-text)", fontVariantNumeric: "tabular-nums" }}>
-                  {studentData?.riskScore !== undefined ? `${studentData.riskScore} / 100` : "40 / 100"}
+                  {loadingExtra ? "—" : studentData?.riskScore !== undefined ? `${studentData.riskScore} / 100` : "—"}
                 </span>
               </div>
               <div>
                 <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block" }}>Attendance</span>
-                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: (studentData?.attendancePct ?? 65) < 75 ? "var(--warning-text)" : "var(--success)", fontVariantNumeric: "tabular-nums" }}>
-                  {studentData?.attendancePct !== undefined ? `${studentData.attendancePct}%` : "65%"}
+                <span style={{ fontSize: "0.875rem", fontWeight: 700, color: studentData?.attendancePct !== undefined && studentData.attendancePct < 75 ? "var(--warning-text)" : "var(--success)", fontVariantNumeric: "tabular-nums" }}>
+                  {loadingExtra ? "—" : studentData?.attendancePct !== undefined ? `${studentData.attendancePct}%` : "—"}
+                </span>
+              </div>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", display: "block" }}>Assigned Mentor</span>
+                <span style={{ fontSize: "0.875rem", fontWeight: 600, color: "var(--text)" }}>
+                  {assignedMentorName || alert.mentorId}
                 </span>
               </div>
             </div>
@@ -359,105 +401,197 @@ export function InboxDrawer({ alert, onClose, onLogActionSuccess }: InboxDrawerP
             </div>
           </div>
 
-          {/* Section 3: Log Mentoring Action Form */}
-          <div style={{ borderTop: "1px solid var(--border)", paddingTop: "1.25rem" }}>
-            <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.25rem" }}>
-              Log Mentoring Action
-            </div>
-            <p style={{ margin: "0 0 1rem", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-              Record meeting notes, supportive counseling, or peer tutoring assignment.
-            </p>
+          {/* Section 3: Role- & Status-aware Intervention Section */}
+          {(() => {
+            const isResolved = alert.status === "acknowledged" || alert.status === "closed";
+            const canHodLog = viewerRole !== "hod" || (!isResolved && isBreached);
 
-            {formError && (
-              <div style={{ padding: "0.625rem 0.85rem", background: "var(--surface-2)", border: "1px solid var(--danger)", borderRadius: "var(--radius-sm)", color: "var(--danger)", fontSize: "0.8125rem", marginBottom: "1rem" }}>
-                {formError}
-              </div>
-            )}
+            if (viewerRole === "hod" && isResolved) {
+              return (
+                <div style={{ borderTop: "1px solid var(--border)", paddingTop: "1.25rem" }}>
+                  <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.75rem" }}>
+                    Logged Intervention Details
+                  </div>
+                  {loadingInterventions ? (
+                    <p style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>Loading intervention details...</p>
+                  ) : loggedInterventions.length === 0 ? (
+                    <p style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
+                      Alert acknowledged by {assignedMentorName || alert.mentorId}. No session notes recorded.
+                    </p>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                      {loggedInterventions.map((iv) => (
+                        <div
+                          key={iv._id}
+                          style={{
+                            background: "var(--surface-2)",
+                            border: "1px solid var(--border)",
+                            borderRadius: "var(--radius-sm)",
+                            padding: "0.9rem 1rem",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "0.45rem",
+                            fontSize: "0.8125rem",
+                          }}
+                        >
+                          <div>
+                            <strong style={{ color: "var(--text)" }}>Logged by:</strong>{" "}
+                            <span style={{ color: "var(--text)" }}>{iv.mentorName || iv.mentorId}</span>
+                          </div>
+                          <div>
+                            <strong style={{ color: "var(--text)" }}>Action / Counseling type:</strong>{" "}
+                            <span style={{ color: "var(--text)" }}>{iv.action}</span>
+                          </div>
+                          <div>
+                            <strong style={{ color: "var(--text)" }}>Discussion notes:</strong>{" "}
+                            <span style={{ color: "var(--text-muted)" }}>{iv.notes}</span>
+                          </div>
+                          <div>
+                            <strong style={{ color: "var(--text)" }}>Follow-up date:</strong>{" "}
+                            <span style={{ color: "var(--text)", fontVariantNumeric: "tabular-nums" }}>
+                              {iv.followUpDate
+                                ? new Date(iv.followUpDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+                                : "Not scheduled"}
+                            </span>
+                          </div>
+                          <div>
+                            <strong style={{ color: "var(--text)" }}>Saved at:</strong>{" "}
+                            <span style={{ color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                              {new Date(iv.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
-            <form aria-label="Log mentoring action form" onSubmit={handleSubmitAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              <div>
-                <label htmlFor="action-type" style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}>
-                  Action Type
-                </label>
-                <select
-                  id="action-type"
-                  value={actionType}
-                  onChange={(e) => setActionType(e.target.value)}
-                  style={{ width: "100%", height: "40px" }}
-                >
-                  {ACTION_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            if (!canHodLog) {
+              return (
+                <div style={{ borderTop: "1px solid var(--border)", paddingTop: "1.25rem" }}>
+                  <div
+                    style={{
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "var(--radius-sm)",
+                      padding: "0.9rem 1rem",
+                      fontSize: "0.8125rem",
+                      color: "var(--text-muted)",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    <strong style={{ color: "var(--text)", display: "block", marginBottom: "0.25rem" }}>
+                      Within 48-hour SLA window
+                    </strong>
+                    Only the assigned mentor ({assignedMentorName || alert.mentorId}) can log an intervention before the 48-hour deadline.
+                  </div>
+                </div>
+              );
+            }
 
-              <div>
-                <label htmlFor="action-notes" style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}>
-                  Discussion notes and plan
-                </label>
-                <textarea
-                  id="action-notes"
-                  rows={4}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Document discussion points, student context, and agreed follow-up actions..."
-                  required
-                />
-              </div>
+            return (
+              <div style={{ borderTop: "1px solid var(--border)", paddingTop: "1.25rem" }}>
+                <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "var(--text)", marginBottom: "0.25rem" }}>
+                  Log Mentoring Action
+                </div>
+                <p style={{ margin: "0 0 1rem", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
+                  Record meeting notes, supportive counseling, or peer tutoring assignment.
+                </p>
 
-              <div>
-                <label htmlFor="followup-date" style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}>
-                  Follow-up review date (optional)
-                </label>
-                <input
-                  id="followup-date"
-                  type="date"
-                  value={followUpDate}
-                  onChange={(e) => setFollowUpDate(e.target.value)}
-                  style={{ width: "100%", height: "40px" }}
-                />
-              </div>
+                {formError && (
+                  <div style={{ padding: "0.625rem 0.85rem", background: "var(--surface-2)", border: "1px solid var(--danger)", borderRadius: "var(--radius-sm)", color: "var(--danger)", fontSize: "0.8125rem", marginBottom: "1rem" }}>
+                    {formError}
+                  </div>
+                )}
 
-              <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.5rem" }}>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  style={{
-                    flex: 1,
-                    height: "42px",
-                    background: "var(--primary)",
-                    color: "var(--primary-contrast)",
-                    border: "none",
-                    borderRadius: "var(--radius-sm)",
-                    fontWeight: 600,
-                    fontSize: "0.875rem",
-                    cursor: submitting ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {submitting ? "Saving..." : "Save mentoring action"}
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  style={{
-                    height: "42px",
-                    padding: "0 1.25rem",
-                    background: "var(--surface-2)",
-                    color: "var(--text)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "var(--radius-sm)",
-                    fontWeight: 500,
-                    fontSize: "0.875rem",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
+                <form aria-label="Log mentoring action form" onSubmit={handleSubmitAction} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                  <div>
+                    <label htmlFor="action-type" style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}>
+                      Action Type
+                    </label>
+                    <select
+                      id="action-type"
+                      value={actionType}
+                      onChange={(e) => setActionType(e.target.value)}
+                      style={{ width: "100%", height: "40px" }}
+                    >
+                      {ACTION_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="action-notes" style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}>
+                      Discussion notes and plan
+                    </label>
+                    <textarea
+                      id="action-notes"
+                      rows={4}
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Document discussion points, student context, and agreed follow-up actions..."
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="followup-date" style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}>
+                      Follow-up review date (optional)
+                    </label>
+                    <input
+                      id="followup-date"
+                      type="date"
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                      style={{ width: "100%", height: "40px" }}
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.5rem" }}>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      style={{
+                        flex: 1,
+                        height: "42px",
+                        background: "var(--primary)",
+                        color: "var(--primary-contrast)",
+                        border: "none",
+                        borderRadius: "var(--radius-sm)",
+                        fontWeight: 600,
+                        fontSize: "0.875rem",
+                        cursor: submitting ? "not-allowed" : "pointer",
+                      }}
+                    >
+                      {submitting ? "Saving..." : "Save mentoring action"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      style={{
+                        height: "42px",
+                        padding: "0 1.25rem",
+                        background: "var(--surface-2)",
+                        color: "var(--text)",
+                        border: "1px solid var(--border)",
+                        borderRadius: "var(--radius-sm)",
+                        fontWeight: 500,
+                        fontSize: "0.875rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
               </div>
-            </form>
-          </div>
+            );
+          })()}
         </div>
       </div>
     </div>

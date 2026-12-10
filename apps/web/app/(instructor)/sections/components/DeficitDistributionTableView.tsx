@@ -17,10 +17,10 @@ export function DeficitDistributionTableView({ data }: DeficitDistributionTableV
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
         <thead>
           <tr style={{ background: "var(--surface-2)", borderBottom: "1px solid var(--border)", textAlign: "left", color: "var(--text-muted)" }}>
-            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600 }}>Deficit size</th>
-            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600, textAlign: "right" }}>Attendance deficit</th>
-            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600, textAlign: "right" }}>Assessment deficit</th>
-            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600, textAlign: "right" }}>Missing work</th>
+            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600 }}>Performance level</th>
+            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600, textAlign: "right" }}>Low attendance</th>
+            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600, textAlign: "right" }}>Low assessment marks</th>
+            <th style={{ padding: "0.6rem 0.75rem", fontWeight: 600, textAlign: "right" }}>Missing assignments</th>
           </tr>
         </thead>
         <tbody>

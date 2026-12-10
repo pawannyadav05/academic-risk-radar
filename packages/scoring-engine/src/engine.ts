@@ -68,13 +68,13 @@ export function computeRiskSnapshot(
   // Sort factors descending by contribution to highlight primary risk drivers
   factors.sort((a, b) => b.contribution - a.contribution);
 
-  // Determine Risk Band based on model thresholds
+  // Determine Risk Band based on model thresholds (upper-bound exclusive: <=25, 26-50, 51-75, >75)
   let band: RiskBand = "low";
-  if (totalScore >= modelVersion.thresholds.critical) {
+  if (totalScore > modelVersion.thresholds.critical) {
     band = "critical";
-  } else if (totalScore >= modelVersion.thresholds.high) {
+  } else if (totalScore > modelVersion.thresholds.high) {
     band = "high";
-  } else if (totalScore >= modelVersion.thresholds.moderate) {
+  } else if (totalScore > modelVersion.thresholds.moderate) {
     band = "moderate";
   } else {
     band = "low";

@@ -2,11 +2,12 @@
 
 import React from "react";
 import { Alert } from "@academic-risk-radar/shared-types";
-import { FileText } from "lucide-react";
+import { Eye, FileText } from "lucide-react";
 
 interface AlertCardsMobileProps {
   alerts: Alert[];
   onCardClick: (alert: Alert) => void;
+  onViewStudent: (alert: Alert, e: React.MouseEvent) => void;
   onAcknowledge: (alertId: string, e: React.MouseEvent) => void;
   onLogActionClick: (alert: Alert, e: React.MouseEvent) => void;
   acknowledgingId: string | null;
@@ -15,6 +16,7 @@ interface AlertCardsMobileProps {
 export function AlertCardsMobile({
   alerts,
   onCardClick,
+  onViewStudent,
   onAcknowledge,
   onLogActionClick,
   acknowledgingId,
@@ -135,6 +137,28 @@ export function AlertCardsMobile({
               style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}
               onClick={(e) => e.stopPropagation()}
             >
+              <button
+                type="button"
+                onClick={(e) => onViewStudent(alert, e)}
+                style={{
+                  height: "36px",
+                  padding: "0 0.75rem",
+                  borderRadius: "var(--radius-sm)",
+                  fontSize: "0.8125rem",
+                  fontWeight: 600,
+                  border: "1px solid var(--border)",
+                  background: "var(--surface)",
+                  color: "var(--text)",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                }}
+              >
+                <Eye size={13} />
+                <span>View</span>
+              </button>
+
               <button
                 type="button"
                 disabled={isAck || isSaving}

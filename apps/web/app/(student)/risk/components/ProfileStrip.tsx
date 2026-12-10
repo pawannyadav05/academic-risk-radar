@@ -1,11 +1,18 @@
 import React from "react";
 
+interface UpcomingMeetingInfo {
+  mentorId: string;
+  mentorName: string;
+  followUpDate: string;
+}
+
 interface ProfileStripProps {
   name: string;
   enrolmentId: string;
   programme: string;
   section: string;
   computedAt?: string;
+  upcomingMeeting?: UpcomingMeetingInfo | null;
 }
 
 export function ProfileStrip({
@@ -14,6 +21,7 @@ export function ProfileStrip({
   programme,
   section,
   computedAt,
+  upcomingMeeting,
 }: ProfileStripProps) {
   const displayName = name && name !== "Student" ? name : enrolmentId;
   const isNumericOnly = /^\d+$/.test(displayName.trim());
@@ -35,21 +43,35 @@ export function ProfileStrip({
       })
     : "Recently";
 
+  const todayYmd = new Date().toISOString().slice(0, 10);
+  const hasUpcomingMeeting =
+    Boolean(upcomingMeeting?.followUpDate) &&
+    upcomingMeeting!.followUpDate.slice(0, 10) >= todayYmd;
+
+  const formattedMeetingDate = hasUpcomingMeeting
+    ? new Date(upcomingMeeting!.followUpDate).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
+
   return (
-    <div
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--radius-md)",
-        padding: "1rem 1.5rem",
-        marginBottom: "1.25rem",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        flexWrap: "wrap",
-        gap: "1rem",
-      }}
-    >
+    <>
+      <div
+        style={{
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius-md)",
+          padding: "1rem 1.5rem",
+          marginBottom: hasUpcomingMeeting ? "0.75rem" : "1.25rem",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "1rem",
+        }}
+      >
       <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
         {/* 48px Initials Avatar */}
         <div
@@ -100,5 +122,26 @@ export function ProfileStrip({
         </span>
       </div>
     </div>
+
+      {hasUpcomingMeeting && upcomingMeeting && (
+        <div
+          role="status"
+          aria-label="Upcoming mentor meeting"
+          style={{
+            background: "var(--surface)",
+            border: "2px solid #D49A1F",
+            borderRadius: "var(--radius-md)",
+            padding: "1rem 1.5rem",
+            marginBottom: "1.25rem",
+            color: "var(--text)",
+            fontSize: "0.9375rem",
+            fontWeight: 600,
+            lineHeight: 1.45,
+          }}
+        >
+          You have a meeting with your mentor {upcomingMeeting.mentorName}, Mentor ID: {upcomingMeeting.mentorId}, on {formattedMeetingDate}.
+        </div>
+      )}
+    </>
   );
 }

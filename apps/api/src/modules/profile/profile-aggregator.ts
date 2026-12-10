@@ -5,17 +5,27 @@ import {
   LmsActivity,
 } from "@academic-risk-radar/shared-types";
 import {
+  AlertModel,
   AssessmentRecordModel,
   AssignmentSubmissionModel,
   AttendanceRecordModel,
+  InterventionModel,
   LmsActivityModel,
   StudentModel,
+  UserModel,
 } from "../../db/schemas.js";
+
+export interface UpcomingMentorMeeting {
+  mentorId: string;
+  mentorName: string;
+  followUpDate: string;
+}
 
 export interface StudentProfileSummary {
   studentId: string;
   name?: string | null;
   cgpa?: number;
+  upcomingMeeting?: UpcomingMentorMeeting | null;
   attendance: {
     totalSessions: number;
     presentCount: number;
@@ -215,13 +225,45 @@ export function aggregateStudentProfile(
 export async function getStudentConsolidatedProfile(
   studentId: string
 ): Promise<StudentProfileSummary> {
-  const [student, attendance, assessments, assignments, lms] = await Promise.all([
+  const [student, attendance, assessments, assignments, lms, alerts] = await Promise.all([
     StudentModel.findOne({ $or: [{ _id: studentId }, { enrolmentId: studentId }] }).lean(),
     AttendanceRecordModel.find({ studentId }).lean<AttendanceRecord[]>(),
     AssessmentRecordModel.find({ studentId }).lean<AssessmentRecord[]>(),
     AssignmentSubmissionModel.find({ studentId }).lean<AssignmentSubmission[]>(),
     LmsActivityModel.find({ studentId }).lean<LmsActivity[]>(),
+    AlertModel.find({ studentId }).select("_id").lean(),
   ]);
+
+  let upcomingMeeting: UpcomingMentorMeeting | null = null;
+  if (alerts.length > 0) {
+    const alertIds = alerts.map((a) => String(a._id));
+    const interventions = await InterventionModel.find({
+      alertId: { $in: alertIds },
+      status: "active",
+      followUpDate: { $ne: null },
+    })
+      .sort({ followUpDate: 1 })
+      .lean();
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const nextIntervention = interventions.find(
+      (iv) => typeof iv.followUpDate === "string" && iv.followUpDate.slice(0, 10) >= todayStr
+    );
+
+    if (nextIntervention && nextIntervention.followUpDate) {
+      const mentorUser = await UserModel.findOne({
+        $or: [{ _id: nextIntervention.mentorId }, { identityId: nextIntervention.mentorId }],
+      })
+        .select("name")
+        .lean();
+
+      upcomingMeeting = {
+        mentorId: String(nextIntervention.mentorId),
+        mentorName: mentorUser?.name || String(nextIntervention.mentorId),
+        followUpDate: nextIntervention.followUpDate,
+      };
+    }
+  }
 
   const summary = aggregateStudentProfile(studentId, {
     attendance,
@@ -234,5 +276,6 @@ export async function getStudentConsolidatedProfile(
     ...summary,
     name: student?.name ?? null,
     cgpa: (student as any)?.cgpa ?? 7.4,
+    upcomingMeeting,
   };
 }

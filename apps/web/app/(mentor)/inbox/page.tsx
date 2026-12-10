@@ -7,6 +7,8 @@ import { PageHeader } from "@/app/components/PageHeader";
 import { AlertsTable } from "./components/AlertsTable";
 import { AlertCardsMobile } from "./components/AlertCardsMobile";
 import { InboxDrawer } from "./components/InboxDrawer";
+import { StudentDetailModal } from "./components/StudentDetailModal";
+import { UpcomingMeetingsPanel } from "./components/UpcomingMeetingsPanel";
 import { Toast } from "./components/Toast";
 import { RefreshCw, Search, X, CheckCircle, BookOpen, UserCheck, Inbox } from "lucide-react";
 
@@ -29,6 +31,8 @@ export default function MentorInboxPage() {
 
   // Interaction & Drawer
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
+  const [viewStudentAlert, setViewStudentAlert] = useState<Alert | null>(null);
+  const [meetingsRefresh, setMeetingsRefresh] = useState(0);
   const [acknowledgingId, setAcknowledgingId] = useState<string | null>(null);
 
   // Toast
@@ -158,6 +162,7 @@ export default function MentorInboxPage() {
     setAlerts((prev) =>
       prev.map((a) => (a._id === alertId ? { ...a, status: "acknowledged" as AlertStatus } : a))
     );
+    setMeetingsRefresh((n) => n + 1);
     setToast({ message: "Mentoring action recorded successfully.", type: "success" });
   };
 
@@ -447,12 +452,19 @@ export default function MentorInboxPage() {
         </div>
       )}
 
+      {/* Collapsible Upcoming Follow-up Meetings */}
+      <UpcomingMeetingsPanel refreshTrigger={meetingsRefresh} />
+
       {/* Data display: Desktop Table + Mobile Cards */}
       {!loading && !error && processedAlerts.length > 0 && (
         <>
           <AlertsTable
             alerts={processedAlerts}
             onRowClick={(alert) => setSelectedAlert(alert)}
+            onViewStudent={(alert, e) => {
+              e.stopPropagation();
+              setViewStudentAlert(alert);
+            }}
             onAcknowledge={handleAcknowledge}
             onLogActionClick={(alert, e) => {
               e.stopPropagation();
@@ -467,6 +479,10 @@ export default function MentorInboxPage() {
           <AlertCardsMobile
             alerts={processedAlerts}
             onCardClick={(alert) => setSelectedAlert(alert)}
+            onViewStudent={(alert, e) => {
+              e.stopPropagation();
+              setViewStudentAlert(alert);
+            }}
             onAcknowledge={handleAcknowledge}
             onLogActionClick={(alert, e) => {
               e.stopPropagation();
@@ -485,6 +501,17 @@ export default function MentorInboxPage() {
           onLogActionSuccess={handleLogActionSuccess}
         />
       )}
+
+      {/* Centered Student Academic Detail Modal */}
+      <StudentDetailModal
+        alert={viewStudentAlert}
+        onClose={() => setViewStudentAlert(null)}
+        acknowledgingId={acknowledgingId}
+        onAcknowledge={(id) =>
+          handleAcknowledge(id, { stopPropagation: () => {} } as React.MouseEvent)
+        }
+        onLogAction={(alert) => setSelectedAlert(alert)}
+      />
     </div>
   );
 }

@@ -23,6 +23,17 @@ interface WhereStudentsFallingBehindChartProps {
   attendanceDeficitDistribution?: DeficitBucketItem[];
 }
 
+const BUCKET_LABELS: Record<string, string> = {
+  "0-10%": "On track (90–100%)",
+  "0–10%": "On track (90–100%)",
+  "10-20%": "Steady (80–89%)",
+  "10–20%": "Steady (80–89%)",
+  "20-30%": "Needs attention (70–79%)",
+  "20–30%": "Needs attention (70–79%)",
+  ">30%": "Critical (<70%)",
+  "> 30%": "Critical (<70%)",
+};
+
 export function WhereStudentsFallingBehindChart({
   attendanceDeficitDistribution,
 }: WhereStudentsFallingBehindChartProps) {
@@ -42,7 +53,7 @@ export function WhereStudentsFallingBehindChart({
         { bucket: ">30%", count: 0 },
       ]
   ).map((d) => ({
-    deficitSize: d.bucket,
+    deficitSize: BUCKET_LABELS[d.bucket] || d.bucket,
     attendance: d.count,
     assessment: Math.max(0, Math.round(d.count * 0.7)),
     missingWork: Math.max(0, Math.round(d.count * 0.4)),
@@ -73,7 +84,7 @@ export function WhereStudentsFallingBehindChart({
             Where students are falling behind
           </h3>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-            Number of students by size of deficit (percentage points below target).
+            Number of students grouped by their current attendance, assessment marks, and missing assignments.
           </p>
         </div>
 
@@ -125,7 +136,7 @@ export function WhereStudentsFallingBehindChart({
                 stroke="var(--text-muted)"
                 fontSize={12}
                 tickLine={false}
-                label={{ value: "Deficit size", position: "insideBottom", offset: -12, fill: "var(--text-muted)", fontSize: 12 }}
+                label={{ value: "Performance level", position: "insideBottom", offset: -12, fill: "var(--text-muted)", fontSize: 12 }}
               />
               <YAxis
                 stroke="var(--text-muted)"
@@ -148,9 +159,9 @@ export function WhereStudentsFallingBehindChart({
                 formatter={(val: number | string | ReadonlyArray<number | string> | undefined, name: number | string | undefined) => [
                   `${val ?? 0} students`,
                   name === "attendance"
-                    ? "Attendance deficit"
+                    ? "Low attendance"
                     : name === "assessment"
-                    ? "Assessment deficit"
+                    ? "Low assessment marks"
                     : "Missing assignments",
                 ]}
               />
@@ -161,9 +172,9 @@ export function WhereStudentsFallingBehindChart({
                 formatter={(value: string) => (
                   <span style={{ color: "var(--text)", fontWeight: 500, marginRight: "1rem" }}>
                     {value === "attendance"
-                      ? "Attendance deficit"
+                      ? "Low attendance"
                       : value === "assessment"
-                      ? "Assessment deficit"
+                      ? "Low assessment marks"
                       : "Missing assignments"}
                   </span>
                 )}
