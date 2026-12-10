@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../../lib/rate-limit.js";
 import { requireRole } from "../../auth/rbac.middleware.js";
 import {
   createIntervention,
@@ -8,7 +8,7 @@ import {
   listInterventions,
 } from "./interventions.controller.js";
 
-const apiLimiter = rateLimit({
+const apiLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
   standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers

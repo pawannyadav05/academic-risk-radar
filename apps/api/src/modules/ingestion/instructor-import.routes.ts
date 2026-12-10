@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../../lib/rate-limit.js";
 import { requireRole } from "../../auth/rbac.middleware.js";
 import {
   importSectionAcademicData,
@@ -9,7 +9,7 @@ import {
 // Module Ingestion: Protected academic submission router for instructors
 const router = Router();
 
-const importLimiter = rateLimit({
+const importLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 60,
   standardHeaders: true,

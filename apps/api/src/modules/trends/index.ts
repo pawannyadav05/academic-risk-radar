@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../../lib/rate-limit.js";
 import { requireRole, enforceStudentAccessControl } from "../../auth/rbac.middleware.js";
 import { getStudentTrends, sanitizeStudentId } from "./trends.service.js";
 
@@ -23,7 +23,7 @@ export * from "./trends.service.js";
  */
 const router = Router();
 
-const getTrendsLimiter = rateLimit({
+const getTrendsLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100,
   standardHeaders: true,

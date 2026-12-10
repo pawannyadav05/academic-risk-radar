@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../../lib/rate-limit.js";
 import { requireRole } from "../../auth/rbac.middleware.js";
 import {
   acknowledgeAlert,
@@ -28,28 +28,28 @@ export * from "./alerts.controller.js";
  */
 const router = Router();
 
-const listAlertsLimiter = rateLimit({
+const listAlertsLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-const acknowledgeAlertLimiter = rateLimit({
+const acknowledgeAlertLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-const getAlertLimiter = rateLimit({
+const getAlertLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-const generateAlertLimiter = rateLimit({
+const generateAlertLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 50,
   standardHeaders: true,

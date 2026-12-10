@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../lib/rate-limit.js";
 import {
   login,
   logout,
@@ -12,7 +12,7 @@ const router = Router();
 
 const isDev = process.env.NODE_ENV !== "production";
 
-const loginLimiter = rateLimit({
+const loginLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: isDev ? 100000 : 30, // Limit 30 login attempts per 15 mins per IP in prod
   standardHeaders: true,

@@ -1,19 +1,19 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "../../lib/rate-limit.js";
 import { requireRole, enforceStudentAccessControl } from "../../auth/rbac.middleware.js";
 import { getStudentRisk, triggerBatchScoring } from "./scoring.controller.js";
 
 // Module M3: Risk Scoring Engine Router (Team Member 1 - Pawan)
 const router = Router();
 
-const getStudentRiskLimiter = rateLimit({
+const getStudentRiskLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // Limit each IP to 100 requests per window
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-const triggerBatchScoringLimiter = rateLimit({
+const triggerBatchScoringLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20, // Stricter limit for expensive batch trigger
   standardHeaders: true,

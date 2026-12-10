@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
-import rateLimit from "express-rate-limit";
+import { createRateLimiter } from "./lib/rate-limit.js";
 import { authenticateUser } from "./auth/rbac.middleware.js";
 
 import authRouter from "./auth/auth.routes.js";
@@ -17,6 +17,7 @@ import adminRouter from "./modules/admin/index.js";
 import { checkAndEscalateAlerts } from "./modules/alerts/alerts.service.js";
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 4000;
 const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/academic_risk_radar";
 
@@ -61,12 +62,10 @@ app.use(express.json());
 
 const isDev = process.env.NODE_ENV !== "production";
 
-const limiter = rateLimit({
+const limiter = createRateLimiter({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: isDev ? 100000 : 100, // limit each IP to 100 requests per windowMs in prod
   skip: () => isDev,
-  standardHeaders: true,
-  legacyHeaders: false,
 });
 
 app.use(limiter);
