@@ -44,8 +44,9 @@ const SAMPLE_CSV: Record<string, string> = {
 
 export default function InstructorSectionsPage() {
   const [teachingAssignments, setTeachingAssignments] = useState<TeachingAssignmentItem[]>([]);
-  const [selectedSubject, setSelectedSubject] = useState<string>("CS101");
-  const [sectionId, setSectionId] = useState<string>("SEC-CSE-101");
+  const [assignmentsLoaded, setAssignmentsLoaded] = useState(false);
+  const [selectedSubject, setSelectedSubject] = useState<string>("");
+  const [sectionId, setSectionId] = useState<string>("");
   const [isRectify, setIsRectify] = useState<boolean>(false);
 
   const [data, setData] = useState<SectionAnalytics | null>(null);
@@ -83,13 +84,18 @@ export default function InstructorSectionsPage() {
         }
       } catch (err) {
         console.warn("Could not fetch teaching assignments:", err);
+      } finally {
+        setAssignmentsLoaded(true);
       }
     }
     initInstructorData();
   }, []);
 
   const fetchAnalytics = useCallback(async () => {
-    if (!sectionId) return;
+    if (!sectionId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       // Primary contract: /analytics/section/:id, fallback: /sections/:id/analytics
@@ -113,7 +119,10 @@ export default function InstructorSectionsPage() {
   }, [sectionId]);
 
   const fetchRoster = useCallback(async () => {
-    if (!sectionId) return;
+    if (!sectionId) {
+      setRosterLoading(false);
+      return;
+    }
     setRosterLoading(true);
     setRosterError(null);
     try {
@@ -332,55 +341,75 @@ export default function InstructorSectionsPage() {
           marginBottom: "1.5rem",
         }}
       >
-        {/* Step 1: Choose class */}
-        <UploadStepOneClass
-          assignments={teachingAssignments}
-          selectedSubject={selectedSubject}
-          selectedSection={sectionId}
-          onSubjectChange={handleSubjectChange}
-          onSectionChange={setSectionId}
-          disabled={uploading}
-        />
+        {assignmentsLoaded && teachingAssignments.length === 0 ? (
+          <div
+            role="status"
+            style={{
+              padding: "1.5rem",
+              textAlign: "center",
+              background: "var(--surface-2)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-sm)",
+              color: "var(--text)",
+              fontSize: "0.9375rem",
+              fontWeight: 600,
+            }}
+          >
+            You are not teaching any subject or assigned to any subject in any section.
+          </div>
+        ) : (
+          <>
+            {/* Step 1: Choose class */}
+            <UploadStepOneClass
+              assignments={teachingAssignments}
+              selectedSubject={selectedSubject}
+              selectedSection={sectionId}
+              onSubjectChange={handleSubjectChange}
+              onSectionChange={setSectionId}
+              disabled={uploading}
+            />
 
-        {/* Step 2: Choose data type */}
-        <UploadStepTwoType
-          importSource={importSource}
-          onSourceChange={handleSourceChange}
-          isRectify={isRectify}
-          onRectifyChange={setIsRectify}
-          selectedSubject={selectedSubject}
-          disabled={uploading}
-        />
+            {/* Step 2: Choose data type */}
+            <UploadStepTwoType
+              importSource={importSource}
+              onSourceChange={handleSourceChange}
+              isRectify={isRectify}
+              onRectifyChange={setIsRectify}
+              selectedSubject={selectedSubject}
+              disabled={uploading}
+            />
 
-        {/* Step 3: Add data */}
-        <UploadStepThreeData
-          csvContent={csvContent}
-          onCsvContentChange={setCsvContent}
-          onFileUpload={handleFileUpload}
-          onDownloadTemplate={handleDownloadTemplate}
-          importSource={importSource}
-          selectedSubject={selectedSubject}
-          disabled={uploading}
-        />
+            {/* Step 3: Add data */}
+            <UploadStepThreeData
+              csvContent={csvContent}
+              onCsvContentChange={setCsvContent}
+              onFileUpload={handleFileUpload}
+              onDownloadTemplate={handleDownloadTemplate}
+              importSource={importSource}
+              selectedSubject={selectedSubject}
+              disabled={uploading}
+            />
 
-        {/* 4. CSV Preview and client-side validation */}
-        <CsvPreviewTable
-          csvContent={csvContent}
-          selectedSubject={selectedSubject}
-          importSource={importSource}
-          onCellChange={handleCellChange}
-        />
+            {/* 4. CSV Preview and client-side validation */}
+            <CsvPreviewTable
+              csvContent={csvContent}
+              selectedSubject={selectedSubject}
+              importSource={importSource}
+              onCellChange={handleCellChange}
+            />
 
-        {/* 5. Sticky Submit Action Bar */}
-        <SubmitActionBar
-          importSource={importSource}
-          selectedSubject={selectedSubject}
-          rowCount={rowCount}
-          validCount={validRowCount}
-          uploading={uploading}
-          isRectify={isRectify}
-          onSubmit={handleSubmitData}
-        />
+            {/* 5. Sticky Submit Action Bar */}
+            <SubmitActionBar
+              importSource={importSource}
+              selectedSubject={selectedSubject}
+              rowCount={rowCount}
+              validCount={validRowCount}
+              uploading={uploading}
+              isRectify={isRectify}
+              onSubmit={handleSubmitData}
+            />
+          </>
+        )}
       </div>
 
       {/* 7. Distribution Chart: Where students are falling behind */}

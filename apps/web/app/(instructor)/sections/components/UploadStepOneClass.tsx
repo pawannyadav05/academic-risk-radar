@@ -18,17 +18,21 @@ export function UploadStepOneClass({
   onSectionChange,
   disabled = false,
 }: UploadStepOneClassProps) {
-  const availableSubjects = Array.from(new Set(assignments.map((a) => a.subjectCode)));
-  const availableSections = Array.from(
-    new Set(assignments.filter((a) => !selectedSubject || a.subjectCode === selectedSubject).map((a) => a.sectionId))
+  const availableSections = Array.from(new Set(assignments.map((a) => a.sectionId)));
+  const availableSubjects = Array.from(
+    new Set(
+      assignments
+        .filter((a) => !selectedSection || a.sectionId === selectedSection)
+        .map((a) => a.subjectCode)
+    )
   );
 
-  const handleSubjectSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const nextSub = e.target.value;
-    onSubjectChange(nextSub);
-    const validSections = assignments.filter((a) => a.subjectCode === nextSub).map((a) => a.sectionId);
-    if (validSections.length > 0 && !validSections.includes(selectedSection)) {
-      onSectionChange(validSections[0]);
+  const handleSectionSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const nextSec = e.target.value;
+    onSectionChange(nextSec);
+    const validSubjects = assignments.filter((a) => a.sectionId === nextSec).map((a) => a.subjectCode);
+    if (validSubjects.length > 0 && !validSubjects.includes(selectedSubject)) {
+      onSubjectChange(validSubjects[0]);
     }
   };
 
@@ -66,26 +70,6 @@ export function UploadStepOneClass({
       >
         <div>
           <label
-            htmlFor="step-subject-select"
-            style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}
-          >
-            Subject code
-          </label>
-          <select
-            id="step-subject-select"
-            value={selectedSubject}
-            onChange={handleSubjectSelect}
-            disabled={disabled || availableSubjects.length === 0}
-            style={{ width: "100%", height: "40px" }}
-          >
-            {availableSubjects.map((sub) => (
-              <option key={sub} value={sub}>{sub}</option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label
             htmlFor="step-section-select"
             style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}
           >
@@ -94,12 +78,32 @@ export function UploadStepOneClass({
           <select
             id="step-section-select"
             value={selectedSection}
-            onChange={(e) => onSectionChange(e.target.value)}
+            onChange={handleSectionSelect}
             disabled={disabled || availableSections.length === 0}
             style={{ width: "100%", height: "40px" }}
           >
             {availableSections.map((sec) => (
               <option key={sec} value={sec}>{sec}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="step-subject-select"
+            style={{ display: "block", fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)", marginBottom: "0.35rem" }}
+          >
+            Subject code
+          </label>
+          <select
+            id="step-subject-select"
+            value={selectedSubject}
+            onChange={(e) => onSubjectChange(e.target.value)}
+            disabled={disabled || availableSubjects.length === 0}
+            style={{ width: "100%", height: "40px" }}
+          >
+            {availableSubjects.map((sub) => (
+              <option key={sub} value={sub}>{sub}</option>
             ))}
           </select>
         </div>
