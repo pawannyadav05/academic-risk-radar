@@ -1,405 +1,293 @@
-# Academic Risk Radar 🎓📡
+# Academic Risk Radar
 
-> An academic early-warning platform that consolidates student risk signals from attendance, marks, assignments, and LMS data — surfacing at-risk students early so mentors can intervene before it's too late.
+> An academic early-warning and mentoring intervention platform that consolidates student risk signals from attendance, assessment marks, assignments, LMS activity, and week-over-week trends — surfacing at-risk students early so mentors can intervene before it is too late.
 
-Built as a **TypeScript monorepo** using **Next.js**, **Node.js**, and **MongoDB**, with an explainable weighted scoring engine and role-based dashboards for students, mentors, HODs, deans, and admins.
+Built as a **TypeScript monorepo** using **Next.js 14 (App Router)**, **Node.js / Express**, **MongoDB**, **Redis + BullMQ**, and a pure deterministic scoring engine with role-based dashboards for students, instructors, mentors, HoDs, deans, and admins.
 
 ---
 
-## 🌟 Key Features
+## Key Features
 
 | Feature | Description |
 |---|---|
-| 🔢 **Automated Risk Scoring** | Weighted engine combining attendance, marks, assignments & LMS activity into a single risk band |
-| 📈 **Trend & Anomaly Detection** | Identifies sudden drops or persistent decline patterns week-over-week |
-| 🔔 **Smart Alert Routing** | Notifies the right mentor automatically when a student crosses a risk threshold |
-| 📋 **Intervention Tracking** | Mentors log follow-ups; outcomes are tracked to measure effectiveness |
-| 🖥️ **Role-Based Dashboards** | Tailored views for Students, Mentors, Instructors, HODs, Deans, and Admins |
-| 🔍 **Explainable Scoring** | Every risk score breaks down its contributing factors transparently |
+| **Deterministic Risk Scoring (M3)** | Pure TypeScript weighted scoring engine combining 5 deficit and trend signals into a 0–100 score and risk band |
+| **Trend & Anomaly Detection (M4)** | Tracks week-over-week rolling baselines and identifies sudden drops or persistent decline patterns |
+| **Hierarchical Alert Routing (M5)** | Routes alerts to assigned mentors with automated 48-hour SLA escalation to HoDs and Deans |
+| **Intervention Tracking (M6)** | Mentors log follow-ups, schedule meetings, and record outcomes from the mentor inbox and interventions view |
+| **Role-Based Dashboards (M7)** | Tailored views for Students, Instructors, Mentors, HoDs, Deans, and Admins with light and warm-dark themes |
+| **Academic Terms & Roster Ingestion (M1/M8)** | Pre-validated CSV ingestion for attendance/assessments, section student rosters, and multi-CSV term onboarding |
+| **Explainable Scoring & Audit Trail** | Every risk snapshot ranks contributing factors; model version previews and admin actions emit immutable audit entries |
+| **Password Recovery & Zero-Trust RBAC** | JWT authentication, strict student profile isolation, rate-limited endpoints, and OTP-based forgot-password flow |
 
 ---
 
-## 🏗️ Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | Next.js 14 (App Router), TypeScript |
-| **Backend API** | Node.js + Express, TypeScript |
-| **Database** | MongoDB (via Mongoose) |
-| **Scoring Engine** | Pure TypeScript (zero framework dependencies) |
+| **Frontend** | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Recharts, Lucide Icons, Zod |
+| **Backend API** | Node.js, Express, TypeScript, Mongoose, `express-rate-limit`, JWT (`jsonwebtoken`), `bcryptjs` |
+| **Database & Queue** | MongoDB 7.0, Redis 7.2 + BullMQ (workers & repeatable job scheduler) |
+| **Scoring Engine** | Pure TypeScript (`@academic-risk-radar/scoring-engine`, zero framework dependencies) |
 | **Shared Types** | `@academic-risk-radar/shared-types` monorepo package |
-| **Containerization** | Docker Compose |
+| **Containerization & Deploy** | Docker Compose (`infra/docker-compose.yml`), Render (`render.yaml`), Vercel (`vercel.json`) |
 | **Monorepo Tool** | npm Workspaces |
 
 ---
 
-## 🔄 System Architecture & Data Flow
+## System Architecture & Data Flow
 
 ```mermaid
 flowchart LR
-    subgraph SOURCES["📥 Data Sources"]
+    subgraph SOURCES["Data Sources"]
         direction TB
-        A1["📄 CSV Exports"]
-        A2["🌐 LMS API"]
-        A3["🏫 Attendance System"]
-        A4["📝 Marks System"]
+        A1["CSV Uploads (Attendance / Marks / Terms)"]
+        A2["LMS Activity"]
+        A3["Assignment Submissions"]
     end
 
-    subgraph INGEST["⚙️ M1 — Ingestion & Normalisation"]
+    subgraph INGEST["M1 — Ingestion & Normalisation"]
         B["Parse · Validate · Deduplicate · Quarantine"]
     end
 
-    subgraph PROFILE["👤 M2 — Student Profile"]
-        C["Aggregate academic history\nper student per course"]
+    subgraph PROFILE["M2 — Student Profile"]
+        C["Aggregate academic history\nper student per subject"]
     end
 
-    subgraph SCORE["🧮 M3 — Risk Scoring Engine"]
-        D["Weighted Score 0–100\nAttendance 35% · Marks 30%\nAssignments 20% · LMS 15%"]
+    subgraph SCORE["M3 — Risk Scoring Engine"]
+        D["Weighted Score 0–100\nAttendance 30% · Marks 25%\nMissing Assignments 20% · Trend 15% · LMS 10%"]
     end
 
-    subgraph DETECT["📈 M4 — Trend & Anomaly"]
-        E["Week-over-week trend\nSudden drop detection"]
+    subgraph DETECT["M4 — Trend & Anomaly"]
+        E["Week-over-week rolling baseline\nDeterioration detection"]
     end
 
-    subgraph ALERT["🔔 M5 — Alert Routing"]
-        F["Risk band threshold crossed\n→ Notify assigned mentor"]
+    subgraph ALERT["M5 — Alert Routing & Escalation"]
+        F["Risk band threshold crossed\nMentor Inbox -> HoD / Dean SLA Escalation"]
     end
 
-    subgraph OUTPUTS["📊 Outputs"]
+    subgraph OUTPUTS["Outputs"]
         direction TB
-        G1["🖥️ Role-Based Dashboards (M7)"]
-        G2["📋 Mentor Inbox (M5)"]
-        G3["✅ Intervention Tracker (M6)"]
-        G4["🔐 Admin & Audit Panel (M8)"]
+        G1["Role-Based Dashboards (M7)"]
+        G2["Mentor Inbox & Meetings (M5)"]
+        G3["Intervention Tracker (M6)"]
+        G4["Admin, Terms & Audit Panel (M8)"]
     end
 
-    A1 & A2 & A3 & A4 --> B
+    A1 & A2 & A3 --> B
     B --> C
     C --> D
     D --> E
     E --> F
     F --> G1 & G2 & G3 & G4
-
-    style SOURCES fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
-    style INGEST  fill:#1e293b,stroke:#8b5cf6,color:#e2e8f0
-    style PROFILE fill:#1e293b,stroke:#8b5cf6,color:#e2e8f0
-    style SCORE   fill:#1e293b,stroke:#f59e0b,color:#e2e8f0
-    style DETECT  fill:#1e293b,stroke:#f59e0b,color:#e2e8f0
-    style ALERT   fill:#1e293b,stroke:#ef4444,color:#e2e8f0
-    style OUTPUTS fill:#1e293b,stroke:#22c55e,color:#e2e8f0
 ```
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
-```
+```text
 academic-risk-radar/
 ├── apps/
 │   ├── api/                        # Node.js + Express REST API
-│   │   └── src/
-│   │       ├── server.ts           # Express app entry point
-│   │       ├── auth/               # JWT authentication & RBAC middleware
-│   │       ├── db/                 # MongoDB connection & Mongoose models
-│   │       └── modules/            # Feature modules (one per domain)
-│   │           ├── ingestion/      # M1 — CSV/LMS data ingestion & normalisation
-│   │           ├── profile/        # M2 — Student academic profile aggregation
-│   │           ├── scoring/        # M3 — Risk scoring engine integration
-│   │           ├── trends/         # M4 — Trend & anomaly detection
-│   │           ├── alerts/         # M5 — Alert routing & mentor inbox
-│   │           ├── interventions/  # M6 — Intervention & outcome tracking
-│   │           ├── analytics/      # M7 — Dashboards & reporting endpoints
-│   │           └── admin/          # M8 — Configuration & audit control
+│   │   ├── src/
+│   │   │   ├── server.ts           # Express app, CORS, rate limiters, /health, /ready
+│   │   │   ├── auth/               # JWT auth, RBAC middleware, OTP password reset
+│   │   │   ├── db/                 # MongoDB connection & Mongoose schemas
+│   │   │   ├── lib/                # Rate limiter & shared API helpers
+│   │   │   └── modules/
+│   │   │       ├── ingestion/      # M1 — CSV/instructor imports & teaching assignments
+│   │   │       ├── profile/        # M2 — Student academic profile aggregation
+│   │   │       ├── scoring/        # M3 — Risk scoring engine integration & queue
+│   │   │       ├── trends/         # M4 — Trend detection & deterministic seeders
+│   │   │       ├── alerts/         # M5 — Alert routing & SLA escalation
+│   │   │       ├── interventions/  # M6 — Intervention & outcome tracking
+│   │   │       ├── analytics/      # M7 — Section rosters & institutional reporting
+│   │       │       └── admin/          # M8 — Model versions, academic terms & audit log
+│   │   └── tests/                  # Node test runner suites (RBAC, auth, modules, health)
 │   │
 │   ├── web/                        # Next.js 14 frontend (App Router)
 │   │   └── app/
-│   │       ├── layout.tsx          # Root layout
-│   │       ├── page.tsx            # Landing / login page
-│   │       ├── (student)/          # Student self-service dashboard
-│   │       ├── (mentor)/           # Mentor inbox & intervention views
-│   │       ├── (instructor)/       # Instructor-facing course views
-│   │       ├── (hod)/              # Head of Department overview
-│   │       ├── (dean)/             # Dean institutional dashboard
-│   │       └── (admin)/            # Admin configuration & audit
+│   │       ├── layout.tsx          # Root layout & theme setup
+│   │       ├── tokens.css          # Light & warm-dark CSS design tokens
+│   │       ├── login/              # Login & OTP forgot-password modal
+│   │       ├── (student)/risk/     # Student standing, attendance & assessment history
+│   │       ├── (instructor)/sections/ # Instructor sections, roster & CSV upload
+│   │       ├── (mentor)/inbox/     # Mentor alert inbox, student modal & meetings
+│   │       ├── (mentor)/interventions/ # Intervention log & outcome tracking
+│   │       ├── (hod)/hod-dashboard/    # HoD supervised alerts & escalations
+│   │       ├── (dean)/dean-dashboard/  # Dean cross-department retention overview
+│   │       └── (admin)/            # /model-versions, /terms, /connectors, /audit
 │   │
-│   └── workers/                    # Background job workers (scheduled scoring runs)
+│   └── workers/                    # BullMQ background workers & repeatable scheduler
+│       └── src/
+│           ├── ingestion.worker.ts # Async academic data ingestion worker
+│           ├── scoring.worker.ts   # Async risk snapshot recalculation worker
+│           ├── escalation.worker.ts # SLA escalation worker
+│           └── scheduler.ts        # Nightly scoring (02:00 UTC) & 15m SLA checks
 │
 ├── packages/
 │   ├── shared-types/               # Canonical TypeScript interfaces & enums
-│   ├── scoring-engine/             # Pure deterministic scoring algorithm
-│   └── config/                     # Shared ESLint / TypeScript configs
+│   ├── scoring-engine/             # Pure deterministic scoring algorithm & unit tests
+│   └── config/                     # Shared TypeScript / ESLint configs
 │
-├── docs/                           # Project documentation
-│   ├── build-plan.md               # System architecture & module ownership
-│   ├── stage-wise-development-plan.md  # Stage-by-stage dev checklist
-│   ├── api-contract.md             # REST API specification & RBAC rules
-│   ├── model-specification.md      # Scoring weights & risk band thresholds
-│   └── glossary.md                 # Canonical domain terminology
-│
+├── docs/                           # Architecture, OpenAPI 3.1 spec, design system & plans
 ├── infra/
-│   └── docker-compose.yml          # MongoDB + API + Web local dev stack
-│
-├── .ai-rules/                      # AI assistant configuration files
+│   └── docker-compose.yml          # MongoDB + Redis + API + Workers + Web local stack
+├── render.yaml                     # Render Docker deployment blueprint for API
+├── vercel.json                     # Vercel Next.js deployment config for Web
 ├── package.json                    # Monorepo root (npm workspaces)
 └── tsconfig.json                   # Root TypeScript configuration
 ```
 
 ---
 
-## 🔑 Risk Scoring Model
+## Risk Scoring Model
 
-The scoring engine computes a **composite risk score (0–100)** from four weighted signal groups:
+The scoring engine (`packages/scoring-engine/src/engine.ts`, default `v1.0.0`) computes a **composite risk score (0–100)** from five weighted signal factors:
 
-| Signal | Weight |
-|---|---|
-| Attendance rate | **35%** |
-| Assessment marks | **30%** |
-| Assignment submission rate | **20%** |
-| LMS activity / engagement | **15%** |
-
-**Risk Bands:**
-
-| Band | Score Range | Status |
+| Factor | Weight | Description |
 |---|---|---|
-| Low | 0 – 39 | 🟢 All good |
-| Medium | 40 – 59 | 🟡 Monitor closely |
-| High | 60 – 79 | 🔴 Mentor alert sent |
-| Critical | 80 – 100 | 🚨 Urgent intervention required |
+| `attendance_deficit` | **30%** (`0.30`) | `1.0 - attendanceRate` |
+| `assessment_deficit` | **25%** (`0.25`) | `1.0 - assessmentAvg` |
+| `missing_assignments` | **20%** (`0.20`) | Ratio of missing assignments (`0.0–1.0`) |
+| `trend_deterioration` | **15%** (`0.15`) | Week-over-week deterioration signal (`0.0–1.0`) |
+| `lms_engagement_deficit` | **10%** (`0.10`) | `1.0 - lmsEngagementRatio` |
 
-> Scores are recomputed every week. Each score includes a breakdown of contributing factors so mentors understand *why* a student is at risk.
+**Risk Bands** (upper-bound exclusive thresholds):
 
----
+| Band | Score Range | Threshold |
+|---|---|---|
+| **Low** | `0 – 25` | `<= 0.25` |
+| **Moderate** | `26 – 50` | `> 0.25` and `<= 0.50` |
+| **High** | `51 – 75` | `> 0.50` and `<= 0.75` |
+| **Critical** | `76 – 100` | `> 0.75` |
 
-## 👥 Module Ownership
-
-| Module | Description | Owner | Branch |
-|---|---|---|---|
-| **M1** | Ingestion & Normalisation | Nilesh | `feat/m1-ingestion` |
-| **M2** | Student Academic Profile | Nilesh | `feat/m2-profile` |
-| **M3** | Risk Scoring Engine | Pawan | `feat/m3-scoring` |
-| **M4** | Trend & Anomaly Detection | Vani | `feat/m4-trends` |
-| **M5** | Alert Routing & Mentor Inbox | Vani | `feat/m5-alerts` |
-| **M6** | Intervention & Outcome Tracking | Piyush Kumar Singh | `feat/m6-interventions` |
-| **M7** | Dashboards & Reporting | Piyush Kumar Singh | `feat/m7-analytics` |
-| **M8** | Configuration & Audit Control | Pawan | `feat/m8-admin` |
+Each `RiskSnapshot` sorts contributing factors descending by contribution so mentors can immediately see *why* a student is flagged.
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 - **Node.js** v20+ / v22+
 - **npm** v10+
-- **Docker** (for local MongoDB via Docker Compose)
+- **Docker** (for MongoDB, Redis, API, Workers, and Web via Docker Compose)
 
-### Setup
+### Local Setup
 
 ```bash
-# Clone the repository
+# 1. Clone the repository
 git clone https://github.com/pawannyadav05/academic-risk-radar.git
 cd academic-risk-radar
 
-# Install all workspace dependencies
+# 2. Configure environment variables
+cp .env.example .env
+
+# 3. Install all workspace dependencies
 npm install
 
-# Build the shared types package
-npm run build --workspace=packages/shared-types
-
-# Verify TypeScript across the monorepo
+# 4. Build packages and verify TypeScript across the monorepo
+npm run build --workspace=@academic-risk-radar/shared-types
+npm run build --workspace=@academic-risk-radar/scoring-engine
 npm run typecheck
 
-# Run test suite across packages and API
-npm test
-
-# Run Stage 2 RBAC and negative-access security tests
-npm --prefix apps/api run test:rbac
-
-# Start local services (MongoDB, API, Web)
-docker compose -f infra/docker-compose.yml up -d
-```
-
----
-
-## 🌿 Git Workflow
-
-All development happens on **feature branches** — direct commits to `main` are not permitted.
-
-```bash
-# 1. Sync latest main
-git checkout main && git pull origin main
-
-# 2. Create your feature branch
-git checkout -b feat/m3-scoring
-
-# 3. Develop, commit, and push
-git commit -m "feat(m3): implement weighted risk score computation"
-git push origin feat/m3-scoring
-
-# 4. Open a Pull Request on GitHub → Pawan reviews & merges into main
-```
-
----
-
-## 🎬 Week 9 Functional System Demonstration
-
-### 1. Quickstart Commands
-```bash
-# 1. Start full container stack (MongoDB, Redis, API, Workers, Web)
+# 5. Start full container stack (MongoDB, Redis, API, Workers, Web)
 docker compose -f infra/docker-compose.yml up -d --build
 
-# 2. Seed deterministic demonstration dataset (5 numeric students, 2 instructors)
+# 6. Seed deterministic Term 26271 demo dataset
 npm run seed:demo
 ```
 
-### 2. Service Endpoints
-* **Web Application**: [http://localhost:3000](http://localhost:3000)
-* **Backend API**: [http://localhost:4000/api/v1](http://localhost:4000/api/v1)
-* **API Health Check**: [http://localhost:4000/health](http://localhost:4000/health)
-
-### 3. Demo Institutional Accounts (Default Password: `Password123!`)
-
-| Role | Login Identifier | Password | Primary Route | Scope / Context |
-| :--- | :--- | :--- | :--- | :--- |
-| **Instructor 1** | `instructor1@radar.edu` (or `instructor@radar.edu`) | `Password123!` | `/sections` | Course **CS101** (Data Structures) · Section `SEC-CSE-101` |
-| **Instructor 2** | `instructor2@radar.edu` | `Password123!` | `/sections` | Course **CS102** (Operating Systems) · Section `SEC-CSE-101` |
-| **Mentor** | `mentor@radar.edu` | `Password123!` | `/inbox` | Assigned students `12409921`–`12409925` (Dr. Sunita Rao) |
-| **Student (Focus)** | `12409922` (or `student@radar.edu`) | `Password123!` | `/risk` | **Rahul Sharma** · High/Moderate Risk · CGPA `7.40` |
-| **Student 2** | `12409921` | `Password123!` | `/risk` | Aarav Patel · Low Risk |
-| **Student 3** | `12409923` | `Password123!` | `/risk` | Priya Sen · Low Risk |
-| **Student 4** | `12409924` | `Password123!` | `/risk` | Vikram Kumar · Low Risk |
-| **Student 5** | `12409925` | `Password123!` | `/risk` | Ananya Verma · Low Risk |
-| **HoD** | `hod@radar.edu` | `Password123!` | `/hod-dashboard` | Department `DEP-CSE` SLA escalations |
-| **Dean** | `dean@radar.edu` | `Password123!` | `/dean-dashboard` | Cross-department academic retention |
-| **Admin** | `admin@radar.edu` | `Password123!` | `/model-versions` | Risk model weights, connectors, audit trail |
-
-> **Note**: Students can sign in using either their **8-digit numeric ID** (`12409922`) or their email (`student@radar.edu` / `12409922@radar.edu`).
+### Service Endpoints
+- **Web Application**: [http://localhost:3000](http://localhost:3000)
+- **Backend API**: [http://localhost:4000/api/v1](http://localhost:4000/api/v1)
+- **API Status**: [http://localhost:4000/](http://localhost:4000/)
+- **Liveness Probe**: [http://localhost:4000/health](http://localhost:4000/health)
+- **Readiness Probe** (MongoDB + Redis): [http://localhost:4000/ready](http://localhost:4000/ready)
 
 ---
 
-### 4. Core Business Logic & Architecture
+## Demo Dataset & Institutional Accounts (Term 26271)
 
-1. **Subject-Wise Attendance Percentage & Averaging**:
-   - Instructors upload current attendance as a direct percentage in their subject (e.g. `12409922,CS101,60`).
-   - The student's overall attendance rate is computed by averaging the subject percentages across all instructors:
-     $$\text{Overall Attendance} = \frac{\%_{\text{CS101}} + \%_{\text{CS102}}}{2}$$
-     *(Initial: CS101: 60% + CS102: 70% $\rightarrow$ Overall = 65%, below the 75% institutional threshold).*
-2. **Assessment Marks & CGPA Decoupling**:
-   - Assessment marks (quizzes, midterms, labs) feed dynamically into the **`assessment_deficit`** risk factor ($w=0.25$) to calculate the student's risk standing.
-   - Individual course assessment uploads **do not** artificially mutate the student's official institutional **CGPA** (`7.40`), which remains stable.
-3. **Historical Assessment Persistence**:
-   - Past assessments are permanently preserved with compound keys `(studentId, courseId, type, date)`. Previous marks are never deleted or overwritten.
-4. **Asynchronous Queue & Real-Time Calculation**:
-   - When an instructor uploads academic data, BullMQ enqueues a background job to `academic_risk_workers`.
-   - The API also performs an immediate synchronous snapshot recalculation guarantee so student and mentor views reflect updates instantly.
+`npm run seed:demo` populates **Term `26271`** with:
+- **2 Sections**: `K1P2AQ` and `K1P2BR` (30 students each = **60 students** total, IDs `12409901`–`12409960`)
+- **4 Subjects per section**: `CSE310`, `INT331`, `PEA305`, `MTH302`
+- **4 Quizzes per subject per student** (960 assessment records), plus 4 weeks of attendance, assignments, LMS activity, and multi-week `RiskSnapshot`s
 
----
+Default password for all seeded accounts: `Password123!`
 
-### 5. Golden Demonstration Workflow (Step-by-Step)
-
-#### Step 1: Baseline Student View (`12409922`)
-1. Navigate to [http://localhost:3000/login](http://localhost:3000/login).
-2. Log in using student ID **`12409922`** and password **`Password123!`**.
-3. Inspect `/risk`:
-   - Steady **CGPA: `7.40`**.
-   - Combined attendance: **65%** (Subject Breakdown: CS101: 60%, CS102: 70%).
-   - All 4 prior assessments displayed in the **Recorded Assessments** history table.
-
-#### Step 2: Instructor 1 Uploads Attendance Update
-1. Sign in as **`instructor1@radar.edu`** (`Password123!`) and navigate to `/sections`.
-2. Under **Academic Data Submission**, click **Load CS101 (attendance)** or submit:
-   ```csv
-   studentId,courseId,percentage
-   12409922,CS101,84
-   12409921,CS101,92
-   12409923,CS101,88
-   12409924,CS101,95
-   12409925,CS101,86
-   ```
-3. Click **Submit Data & Trigger Scoring Recalculation**.
-4. Check worker logs (`docker logs academic_risk_workers --tail 10`) to view BullMQ job processing.
-
-#### Step 3: Verify Student Live Update
-1. Switch back to student `12409922` at `/risk`.
-2. Observe live update:
-   - CS101 attendance is now **84%**.
-   - Combined attendance rises to $\frac{84 + 70}{2} = \mathbf{77\%}$ (above the 75% target).
-   - Risk score factor `attendance_deficit` drops from `0.105` to `0.069`.
-
-#### Step 4: Instructor 2 Uploads New Assessment
-1. Sign in as **`instructor2@radar.edu`** on `/sections`.
-2. Switch source to **Assessment** and submit:
-   ```csv
-   studentId,courseId,type,score,maxScore,date
-   12409922,CS102,Practical Exam,48,50,2026-10-31T10:00:00Z
-   ```
-3. Return to student `/risk`:
-   - A **5th assessment** (`Practical Exam`) appears in the history table.
-   - All 4 prior assessments remain safely preserved.
-   - Risk score recalculates while official **CGPA stays steady at `7.40`**.
-
-#### Step 5: Proving Student Profile Isolation (Zero-Trust RBAC)
-Demonstrate that a student cannot access another student's data:
-1. Log in as student `12409922`.
-2. Open Browser Developer Tools (**Inspect $\rightarrow$ Console**).
-3. Attempt to fetch Student `12409921`'s profile:
-   ```javascript
-   fetch('/api/v1/students/12409921/profile').then(r => r.json()).then(console.log);
-   ```
-4. Observe the response: **`HTTP 403 Forbidden`**:
-   ```json
-   {
-     "error": "Forbidden: Students are restricted to accessing their own data",
-     "requestedId": "12409921",
-     "authenticatedId": "12409922"
-   }
-   ```
+| Role | Login Identifier | Primary Route | Scope / Context |
+|---|---|---|---|
+| **Instructor / Mentor 1** | `21034` or `rajesh.21034@radar.edu` | `/sections`, `/inbox` | Prof. Rajesh Iyer · `K1P2AQ`, `K1P2BR` |
+| **Instructor / Mentor 2** | `21035` or `meera.21035@radar.edu` | `/sections`, `/inbox` | Dr. Meera Nambiar · `K1P2AQ`, `K1P2BR` |
+| **Instructor / Mentor 3** | `21036` or `vikram.21036@radar.edu` | `/sections`, `/inbox` | Prof. Vikram Kulkarni · `K1P2AQ`, `K1P2BR` |
+| **Instructor / Mentor 4** | `21037` or `ananya.21037@radar.edu` | `/sections`, `/inbox` | Dr. Ananya Deshmukh · `K1P2AQ`, `K1P2BR` |
+| **HoD** | `21090` or `hod.21090@radar.edu` | `/hod-dashboard` | Dr. Sunita Rao · Department `CSE` SLA escalations |
+| **Dean** | `21099` or `dean.21099@radar.edu` | `/dean-dashboard` | Prof. Arvind Verma · Cross-department retention |
+| **Admin** | `ADM-001` or `admin@radar.edu` | `/model-versions`, `/terms` | Risk model weights, terms, connectors & audit trail |
+| **Students (60)** | `12409901`–`12409960` (or `<id>@radar.edu`) | `/risk` | 30 Low, 15 Moderate, 10 High, 5 Critical |
 
 ---
 
-### 6. Automated Verification Commands
+## Core Business Logic & Verification
+
+1. **Subject-Wise Attendance Averaging**: Instructors upload attendance percentages per subject (`CSE310`, `INT331`, `PEA305`, `MTH302`). Overall attendance is averaged across subjects.
+2. **Assessment Marks & CGPA Decoupling**: Assessment uploads dynamically update `assessment_deficit` and recalculate risk snapshots without mutating the student's official institutional CGPA.
+3. **Historical Assessment Persistence**: Past assessments are preserved with compound keys `(studentId, courseId, type, date)` and never overwritten.
+4. **Async Queue + Immediate Recalculation**: Academic uploads enqueue BullMQ jobs while the API also performs an immediate snapshot recalculation so student and mentor views update right away.
+5. **Student Profile Isolation (Zero-Trust RBAC)**: Students requesting another student's profile (e.g., `/api/v1/students/12409902/profile` while logged in as `12409901`) receive `HTTP 403 Forbidden`.
+
+### Automated Verification Commands
+
 ```bash
-# Verify RBAC & Negative Security Access Control (11 tests)
+# Verify TypeScript across all workspaces
+npm run typecheck
+
+# Run full workspace test suite
+npm test
+
+# Verify RBAC & negative access control
 npm run test:rbac --workspace=@academic-risk-radar/api
 
-# Verify Authentication & Session Handling (6 tests)
+# Verify authentication & session handling
 npm run test:auth --workspace=@academic-risk-radar/api
 
-# Verify Pure Scoring Engine Determinism
+# Verify pure scoring engine determinism & band boundaries
 npm test --workspace=@academic-risk-radar/scoring-engine
 
-# Inspect Running Worker Container Logs
+# Inspect worker container logs
 docker logs academic_risk_workers --tail 20
 ```
 
 ---
 
-## 🔒 Privacy, DPDP Compliance & Integration Boundary
+## Deployment
 
-### Digital Personal Data Protection (DPDP) Compliance
-- **Purpose Limitation**: Academic records (attendance, assessments, submissions, LMS activity) are processed strictly for timely academic mentoring, early-risk detection, and student support.
-- **Data Minimization & Redaction**: The system enforces zero credential and PII leakage. Application and audit logs never record passwords, JWT tokens, raw student marks, or private intervention counseling notes.
-- **Data Subject Rights**: Students may review their computed academic risk factors transparently via the student portal. Correction or deletion requests are mediated through designated university administrators.
-- **Retention**: Records and append-only risk snapshots are retained in accordance with institutional academic retention policies.
-
-### Integration Boundary & Assignment Scope
-- **CSV & Synthetic Ingestion**: Live institutional ERP/SIS, LMS APIs, university SSO, and email provider integrations are deliberately deferred because no live university credentials or data contracts were provided for this academic assignment.
-- **Local Demonstrable Stack**: Data input is delivered via standardized CSV upload pipelines (with strict header quarantine validation) and deterministic synthetic seeding (`npm run seed:demo`). All multi-role authentication is handled via local zero-trust JWT sessions.
+- **Frontend (Vercel)**: Configured via [`vercel.json`](vercel.json) (`npm run build:web`, output `apps/web/.next`). Set `NEXT_PUBLIC_API_URL` and `API_INTERNAL_URL` to your deployed API URL.
+- **Backend API (Render)**: Configured via [`render.yaml`](render.yaml) using `apps/api/Dockerfile`. Configure `MONGO_URI`, `REDIS_URL`, `JWT_SECRET`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `CORS_ALLOWED_ORIGINS`.
 
 ---
 
-## 📚 Documentation
+## Privacy, DPDP Compliance & Integration Boundary
 
-Full project documentation is in the [`docs/`](docs/) folder:
+- **Purpose Limitation**: Academic records are processed strictly for timely mentoring, early-risk detection, and student support.
+- **Data Minimization & Redaction**: Application and audit logs never record passwords, JWT tokens, raw student marks, or private counseling notes.
+- **Integration Boundary**: Live institutional ERP/SIS, LMS APIs, and university SSO are deferred; data is ingested via validated CSV pipelines and deterministic seeding (`npm run seed:demo`), with OTP password recovery powered by Brevo when `BREVO_API_KEY` is configured.
+
+---
+
+## Documentation
+
+Full project documentation is in [`docs/`](docs/):
 
 | Document | Description |
 |---|---|
-| [`build-plan.md`](docs/build-plan.md) | Architecture, module boundaries & API contracts |
-| [`stage-wise-development-plan.md`](docs/stage-wise-development-plan.md) | Stage-by-stage dev checklist |
-| [`frontend-implementation-plan.md`](docs/frontend-implementation-plan.md) | Next.js App Router frontend blueprint & Week 9 evaluation gate plan |
+| [`build-plan.md`](docs/build-plan.md) | System architecture, module boundaries & ownership |
+| [`stage-wise-development-plan.md`](docs/stage-wise-development-plan.md) | Stage-by-stage development checklist |
+| [`frontend-implementation-plan.md`](docs/frontend-implementation-plan.md) | Next.js App Router frontend plan |
 | [`api-contract.md`](docs/api-contract.md) | REST endpoint specification & RBAC rules |
+| [`openapi.yaml`](docs/openapi.yaml) | OpenAPI 3.1 API specification |
 | [`model-specification.md`](docs/model-specification.md) | Scoring weights & risk band thresholds |
+| [`design-system.md`](docs/design-system.md) | UI tokens, typography & component guidelines |
 | [`glossary.md`](docs/glossary.md) | Canonical domain terminology |
-
----
-
-<p align="center">Made with ❤️ by Team Academic Risk Radar</p>
