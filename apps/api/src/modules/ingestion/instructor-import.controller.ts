@@ -95,26 +95,6 @@ export async function getInstructorTeachingAssignments(req: Request, res: Respon
       }).lean();
     }
 
-    // Fallback: build from user's assigned sectionIds and SectionModel if empty
-    if (assignments.length === 0) {
-      const assignedSections =
-        user.sectionIds && user.sectionIds.length > 0 ? user.sectionIds : ["SEC-CSE-101"];
-      const sections = await SectionModel.find({ _id: { $in: assignedSections } }).lean();
-
-      for (const sec of sections) {
-        for (const sub of sec.subjectCodes || []) {
-          assignments.push({ subjectCode: sub, sectionId: sec._id });
-        }
-      }
-
-      if (assignments.length === 0) {
-        for (const sec of assignedSections) {
-          assignments.push({ subjectCode: "CS101", sectionId: sec });
-          assignments.push({ subjectCode: "CS102", sectionId: sec });
-        }
-      }
-    }
-
     // Deduplicate
     const uniqueMap = new Map<string, { subjectCode: string; sectionId: string }>();
     for (const a of assignments) {
