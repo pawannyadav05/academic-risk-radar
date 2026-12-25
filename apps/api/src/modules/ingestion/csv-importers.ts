@@ -60,7 +60,8 @@ function isValidDateString(dateStr: string): boolean {
 //   - Legacy format:     studentId,sectionId,date,status,sourceRef
 export function parseAttendanceCsv(
   csvContent: string,
-  ingestedAt: string = new Date().toISOString()
+  ingestedAt: string = new Date().toISOString(),
+  defaultSectionId: string = "SEC-CSE-101"
 ): ImportResult<AttendanceRecord> {
   const rows = parseRawCsvRows(csvContent);
   const valid: AttendanceRecord[] = [];
@@ -144,7 +145,7 @@ export function parseAttendanceCsv(
 
       const sectionId =
         (headerMap.has("sectionid") ? row[headerMap.get("sectionid")!] : null) ||
-        "SEC-CSE-101";
+        defaultSectionId;
 
       const dateStr = headerMap.has("date") ? row[headerMap.get("date")!] : null;
       const date = dateStr && isValidDateString(dateStr) ? new Date(dateStr).toISOString() : new Date().toISOString();
@@ -213,21 +214,26 @@ export function parseAttendanceCsv(
 // 2. ASSESSMENT CSV IMPORTER
 // ----------------------------------------------------------------------
 // Expected Header: studentId,courseId,type,score,maxScore[,date][,sourceRef]
+export interface ParsedAssessmentImportResult extends ImportResult<AssessmentRecord> {
+  hasExplicitDateColumn: boolean;
+}
+
 export function parseAssessmentCsv(
   csvContent: string,
   ingestedAt: string = new Date().toISOString()
-): ImportResult<AssessmentRecord> {
+): ParsedAssessmentImportResult {
   const rows = parseRawCsvRows(csvContent);
   const valid: AssessmentRecord[] = [];
   const quarantined: QuarantineRecord[] = [];
 
   if (rows.length === 0) {
-    return { valid, quarantined, totalRows: 0 };
+    return { valid, quarantined, totalRows: 0, hasExplicitDateColumn: false };
   }
 
   const [header, ...dataRows] = rows;
   const headerMap = new Map<string, number>();
   header.forEach((col, idx) => headerMap.set(col.toLowerCase().replace(/[^a-z0-9]/g, ""), idx));
+  const hasExplicitDateColumn = headerMap.has("date");
 
   const requiredCols = ["studentid", "courseid", "type", "score", "maxscore"];
   const missingCols = requiredCols.filter((col) => !headerMap.has(col));
@@ -239,7 +245,7 @@ export function parseAssessmentCsv(
       reason: `Missing required header column(s): ${missingCols.join(", ")}`,
       ingestedAt,
     });
-    return { valid, quarantined, totalRows: rows.length };
+    return { valid, quarantined, totalRows: rows.length, hasExplicitDateColumn };
   }
 
   for (let i = 0; i < dataRows.length; i++) {
@@ -332,7 +338,7 @@ export function parseAssessmentCsv(
     });
   }
 
-  return { valid, quarantined, totalRows: dataRows.length };
+  return { valid, quarantined, totalRows: dataRows.length, hasExplicitDateColumn };
 }
 
 // ----------------------------------------------------------------------
@@ -535,33 +541,48 @@ export function parseLmsActivityCsv(
 // PERSISTENCE HELPERS (With Idempotent Upserts)
 // ----------------------------------------------------------------------
 
-export async function importAttendanceFromCsv(csvContent: string): Promise<PersistenceResult> {
-  const result = parseAttendanceCsv(csvContent);
+export async function importAttendanceFromCsv(
+  csvContent: string,
+  defaultSectionId: string = "SEC-CSE-101"
+): Promise<PersistenceResult> {
+  const result = parseAttendanceCsv(csvContent, new Date().toISOString(), defaultSectionId);
 
   if (result.quarantined.length > 0) {
     await QuarantineModel.insertMany(result.quarantined);
   }
 
   if (result.valid.length > 0) {
-    const ops = result.valid.map((record) => {
-      // If courseId and percentage are present, upsert for that student & course
+    const ops: any[] = [];
+    for (const record of result.valid) {
       if (record.courseId && typeof record.percentage === "number") {
-        return {
+        // Clear any prior upload or future/same-time seeded row so the newly uploaded percentage wins immediately
+        ops.push({
+          deleteMany: {
+            filter: {
+              studentId: record.studentId,
+              courseId: record.courseId,
+              $or: [
+                { sourceRef: "instructor-upload" },
+                { date: { $gte: record.date } },
+              ],
+            },
+          },
+        });
+        ops.push({
+          insertOne: {
+            document: record,
+          },
+        });
+      } else {
+        ops.push({
           updateOne: {
-            filter: { studentId: record.studentId, courseId: record.courseId },
+            filter: { studentId: record.studentId, sectionId: record.sectionId, date: record.date },
             update: { $set: record },
             upsert: true,
           },
-        };
+        });
       }
-      return {
-        updateOne: {
-          filter: { studentId: record.studentId, sectionId: record.sectionId, date: record.date },
-          update: { $set: record },
-          upsert: true,
-        },
-      };
-    });
+    }
     await AttendanceRecordModel.bulkWrite(ops);
   }
 
@@ -572,7 +593,10 @@ export async function importAttendanceFromCsv(csvContent: string): Promise<Persi
   };
 }
 
-export async function importAssessmentFromCsv(csvContent: string): Promise<PersistenceResult> {
+export async function importAssessmentFromCsv(
+  csvContent: string,
+  options?: { rectify?: boolean }
+): Promise<PersistenceResult> {
   const result = parseAssessmentCsv(csvContent);
 
   if (result.quarantined.length > 0) {
@@ -580,18 +604,40 @@ export async function importAssessmentFromCsv(csvContent: string): Promise<Persi
   }
 
   if (result.valid.length > 0) {
-    const ops = result.valid.map((record) => ({
-      updateOne: {
-        filter: {
-          studentId: record.studentId,
-          courseId: record.courseId,
-          type: record.type,
-          date: record.date,
-        },
-        update: { $set: record },
-        upsert: true,
-      },
-    }));
+    const useTypeKey = Boolean(options?.rectify) || !result.hasExplicitDateColumn;
+    const ops: any[] = [];
+    for (const record of result.valid) {
+      if (useTypeKey) {
+        // When rectifying or when CSV omits date, replace by (studentId, courseId, type) cleanly
+        ops.push({
+          deleteMany: {
+            filter: {
+              studentId: record.studentId,
+              courseId: record.courseId,
+              type: record.type,
+            },
+          },
+        });
+        ops.push({
+          insertOne: {
+            document: record,
+          },
+        });
+      } else {
+        ops.push({
+          updateOne: {
+            filter: {
+              studentId: record.studentId,
+              courseId: record.courseId,
+              type: record.type,
+              date: record.date,
+            },
+            update: { $set: record },
+            upsert: true,
+          },
+        });
+      }
+    }
     await AssessmentRecordModel.bulkWrite(ops);
   }
 

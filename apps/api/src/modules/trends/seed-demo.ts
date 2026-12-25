@@ -338,7 +338,10 @@ export async function seedDemoDatabase(customMongoUri?: string): Promise<SeedDem
       for (let sIdx = 0; sIdx < SUBJECTS.length; sIdx++) {
         const courseId = SUBJECTS[sIdx];
         const quizNumber = week + 1;
-        const subjectDate = new Date(weekDate.getTime() + sIdx * 60 * 60 * 1000).toISOString();
+        // Keep all seeded timestamps strictly in the past so live CSV uploads are always newest
+        const subjectDate = new Date(
+          weekDate.getTime() - (SUBJECTS.length - sIdx) * 60 * 60 * 1000
+        ).toISOString();
 
         // Attendance record for this week & subject
         const pct = Math.round(

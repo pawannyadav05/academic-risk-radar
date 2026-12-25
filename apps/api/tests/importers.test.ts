@@ -46,6 +46,19 @@ STD005,SEC_A,2026-03-01T09:00:00Z,unknown_status,RFID_1`;
       assert.match(result.quarantined[3].reason, /Invalid status/i);
     });
 
+    it("should parse subject percentage CSV without date or sectionId using defaultSectionId", () => {
+      const csv = `studentId,courseId,percentage
+12409906,INT331,10`;
+
+      const result = parseAttendanceCsv(csv, "2026-12-25T10:00:00.000Z", "K1P2AQ");
+      assert.equal(result.valid.length, 1);
+      assert.equal(result.quarantined.length, 0);
+      assert.equal(result.valid[0].sectionId, "K1P2AQ");
+      assert.equal(result.valid[0].courseId, "INT331");
+      assert.equal(result.valid[0].percentage, 10);
+      assert.equal(result.valid[0].status, "absent");
+    });
+
     it("should quarantine batch if required header columns are missing", () => {
       const csv = `studentId,date,status
 STD001,2026-03-01T09:00:00Z,present`;
@@ -64,11 +77,23 @@ STD001,CSE101,Midterm,85,100,2026-03-15T10:00:00Z,ERP
 STD002,CSE101,Midterm,0,100,2026-03-15T10:00:00Z,ERP`;
 
       const result = parseAssessmentCsv(csv);
+      assert.equal(result.hasExplicitDateColumn, true);
       assert.equal(result.valid.length, 2);
       assert.equal(result.quarantined.length, 0);
       assert.equal(result.valid[0].score, 85);
       assert.equal(result.valid[0].maxScore, 100);
       assert.equal(result.valid[1].score, 0);
+    });
+
+    it("should parse assessment CSV without date column and flag hasExplicitDateColumn=false", () => {
+      const csv = `studentId,courseId,type,score,maxScore
+12409906,INT331,Quiz 5,0,20`;
+
+      const result = parseAssessmentCsv(csv);
+      assert.equal(result.hasExplicitDateColumn, false);
+      assert.equal(result.valid.length, 1);
+      assert.equal(result.quarantined.length, 0);
+      assert.equal(result.valid[0].score, 0);
     });
 
     it("should quarantine assessments where score > maxScore or score is negative", () => {
