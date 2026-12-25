@@ -45,6 +45,7 @@ import {
   DEFAULT_MODEL_VERSION,
 } from "@academic-risk-radar/scoring-engine";
 import { getStudentConsolidatedProfile } from "../profile/profile-aggregator.js";
+import { getStudentTrendDeteriorationSignal } from "../trends/trends.service.js";
 
 const BAND_RANKS: Record<string, number> = {
   low: 1,
@@ -303,12 +304,12 @@ export async function importSectionAcademicData(req: Request, res: Response) {
 
     switch (source) {
       case "attendance": {
-        result = await importAttendanceFromCsv(csvData);
+        result = await importAttendanceFromCsv(csvData, sectionId);
         break;
       }
       case "assessment":
       case "assessments": {
-        result = await importAssessmentFromCsv(csvData);
+        result = await importAssessmentFromCsv(csvData, { rectify: isRectify });
         break;
       }
       case "assignment":
@@ -369,7 +370,10 @@ export async function importSectionAcademicData(req: Request, res: Response) {
             .sort({ computedAt: -1 })
             .lean();
 
-          const profile = await getStudentConsolidatedProfile(sid);
+          const [profile, trendDeteriorationSignal] = await Promise.all([
+            getStudentConsolidatedProfile(sid),
+            getStudentTrendDeteriorationSignal(sid),
+          ]);
           const snapshot = computeRiskSnapshot(
             sid,
             {
@@ -377,7 +381,7 @@ export async function importSectionAcademicData(req: Request, res: Response) {
               assessmentAvg: profile.computedMetrics.assessmentAvg,
               missingAssignmentsRatio: profile.computedMetrics.missingAssignmentsRatio,
               lmsEngagementRatio: profile.computedMetrics.lmsEngagementRatio,
-              trendDeteriorationSignal: 0.05,
+              trendDeteriorationSignal,
             },
             activeVersion,
             now

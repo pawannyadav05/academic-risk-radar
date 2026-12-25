@@ -110,9 +110,29 @@ export async function gatherStudentMetrics(
     if (LmsActivityModel) {
       const lmsActivities = await LmsActivityModel.find({ studentId }).lean();
       if (lmsActivities.length > 0) {
-        const totalSec = lmsActivities.reduce((acc: number, cur: any) => acc + (cur.durationSec || 0), 0);
-        // Target: 7200 seconds (2 hours) per week
-        lmsEngagementRatio = Math.min(1.0, totalSec / 7200);
+        let totalSec = 0;
+        let minTs = Infinity;
+        let maxTs = -Infinity;
+        const distinctCourses = new Set<string>();
+        for (const cur of lmsActivities as any[]) {
+          totalSec += cur.durationSec || 0;
+          if (cur.courseId) distinctCourses.add(cur.courseId);
+          const ts = Date.parse(cur.date);
+          if (!Number.isNaN(ts)) {
+            if (ts < minTs) minTs = ts;
+            if (ts > maxTs) maxTs = ts;
+          }
+        }
+        const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+        const lmsWeeks =
+          lmsActivities.length > 1 && Number.isFinite(minTs) && Number.isFinite(maxTs)
+            ? Math.max(1, Math.round((maxTs - minTs) / ONE_WEEK_MS) + 1)
+            : 1;
+        const targetSec =
+          lmsWeeks > 1 && distinctCourses.size > 1
+            ? lmsWeeks * distinctCourses.size * 3600
+            : 7200;
+        lmsEngagementRatio = Math.min(1.0, totalSec / targetSec);
       }
     }
 

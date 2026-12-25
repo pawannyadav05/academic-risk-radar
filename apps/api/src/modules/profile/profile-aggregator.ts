@@ -173,15 +173,32 @@ export function aggregateStudentProfile(
 
   // 4. LMS Engagement Aggregation
   let totalDurationSec = 0;
+  let minLmsTs = Infinity;
+  let maxLmsTs = -Infinity;
+  const distinctLmsCourses = new Set<string>();
   for (const act of lmsList) {
     totalDurationSec += act.durationSec;
+    if (act.courseId) distinctLmsCourses.add(act.courseId);
+    const ts = Date.parse(act.date);
+    if (!Number.isNaN(ts)) {
+      if (ts < minLmsTs) minLmsTs = ts;
+      if (ts > maxLmsTs) maxLmsTs = ts;
+    }
   }
-  // Baseline target: e.g. 7200 seconds (2 hours) of weekly active study = 1.0 ratio
-  const TARGET_LMS_DURATION_SEC = 7200;
+  // Baseline target: 7200s (2h) for single-week/single-course windows, or 3600s per subject per week across multi-week logs
+  const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+  const lmsWeeks =
+    lmsList.length > 1 && Number.isFinite(minLmsTs) && Number.isFinite(maxLmsTs)
+      ? Math.max(1, Math.round((maxLmsTs - minLmsTs) / ONE_WEEK_MS) + 1)
+      : 1;
+  const targetDurationSec =
+    lmsWeeks > 1 && distinctLmsCourses.size > 1
+      ? lmsWeeks * distinctLmsCourses.size * 3600
+      : 7200;
   const lmsEngagementRatio =
-    totalDurationSec >= TARGET_LMS_DURATION_SEC
+    totalDurationSec >= targetDurationSec
       ? 1.0
-      : Number((totalDurationSec / TARGET_LMS_DURATION_SEC).toFixed(4));
+      : Number((totalDurationSec / targetDurationSec).toFixed(4));
 
   return {
     studentId,
