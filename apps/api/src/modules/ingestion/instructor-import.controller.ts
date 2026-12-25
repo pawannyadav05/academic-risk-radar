@@ -17,7 +17,6 @@
  */
 
 import { Request, Response } from "express";
-import crypto from "crypto";
 import mongoose from "mongoose";
 import {
   importAttendanceFromCsv,
@@ -46,6 +45,7 @@ import {
 } from "@academic-risk-radar/scoring-engine";
 import { getStudentConsolidatedProfile } from "../profile/profile-aggregator.js";
 import { getStudentTrendDeteriorationSignal } from "../trends/trends.service.js";
+import { generateAlertId } from "../alerts/alerts.service.js";
 
 const BAND_RANKS: Record<string, number> = {
   low: 1,
@@ -420,7 +420,7 @@ export async function importSectionAcademicData(req: Request, res: Response) {
               // 48-hour SLA response timer
               const slaDeadline = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
               await AlertModel.create({
-                _id: crypto.randomUUID(),
+                _id: await generateAlertId(sid),
                 studentId: sid,
                 mentorId,
                 hodId,

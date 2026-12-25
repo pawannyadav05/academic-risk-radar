@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import mongoose from "mongoose";
 import { Alert, RiskSnapshot } from "@academic-risk-radar/shared-types";
 import {
@@ -31,6 +30,21 @@ export function sanitizeId(value: unknown): string | null {
   if (trimmed.length === 0 || trimmed.length > 128) return null;
   if (!/^[a-zA-Z0-9._-]+$/.test(trimmed)) return null;
   return trimmed;
+}
+
+/**
+ * Generates a readable, collision-safe alert ID matching `ALT-<studentId>`
+ * (or `ALT-<studentId>-<n>` when previous alerts already exist for the student).
+ */
+export async function generateAlertId(studentId: string): Promise<string> {
+  const baseId = `ALT-${studentId}`;
+  const baseExists = await AlertModel.exists({ _id: baseId });
+  if (!baseExists) return baseId;
+
+  const existingCount = await AlertModel.countDocuments({ studentId });
+  const candidate = `${baseId}-${existingCount + 1}`;
+  const candidateExists = await AlertModel.exists({ _id: candidate });
+  return candidateExists ? `${baseId}-${Date.now().toString(36).slice(-4).toUpperCase()}` : candidate;
 }
 
 /**
@@ -110,7 +124,7 @@ export async function generateOrUpdateAlertForSnapshot(
   const slaDeadline = new Date(now.getTime() + SLA_HOURS * 60 * 60 * 1000).toISOString();
 
   const newAlertDoc = new AlertModel({
-    _id: crypto.randomUUID(),
+    _id: await generateAlertId(studentId),
     studentId,
     mentorId,
     riskSnapshotId: snapshot._id,
